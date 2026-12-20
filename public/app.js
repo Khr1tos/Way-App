@@ -1,8 +1,10 @@
 // Way App: planner personal. Inicio (dashboard), Universidad, Trabajo, Gimnasio y Personal.
 // Proyecto de Firebase: way-app-jhon. La hoja de ruta (Trabajo › Proyectos y Curva S) usa el mismo.
-import { PLAN, FIG } from "./gym-data.js";
-import { T, setLang, getLang } from "./i18n.js";
-import { FIN_COLS, crearFinanzas } from "./finanzas.js";
+import { PLAN, FIG } from "./gym-data.js?v=5";
+import { T, setLang, getLang } from "./i18n.js?v=5";
+import { FIN_COLS, crearFinanzas } from "./finanzas.js?v=5";
+const MOON = "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z";
+const SUN = "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 17.66l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 6.34l2.12-2.12 1.42 1.42-2.12 2.12zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12z";
 
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyB35hEIq8PhpKEqNSSUKRLuhg0GL2li45c",
@@ -125,15 +127,16 @@ function gymToggle(iso, id) {
 }
 function figSvg(key) {
   const C = k => `var(--fig-${k})`;
+  const acc = o => o.slice(1).includes("a") ? ` class="acc"` : "";
   const parts = (FIG[key] || []).map(o => {
-    if (o[0] === "P") return `<path d="${o[1]}" fill="${C(o[2])}"/>`;
-    if (o[0] === "C") return `<circle cx="${o[1]}" cy="${o[2]}" r="${o[3]}" fill="${C(o[4])}"${o[6] ? ` stroke="${C(o[5])}" stroke-width="${o[6]}"` : ""}/>`;
-    if (o[0] === "L") return `<line x1="${o[1]}" y1="${o[2]}" x2="${o[3]}" y2="${o[4]}" stroke="${C(o[6])}" stroke-width="${o[5]}" stroke-linecap="round"/>`;
-    if (o[0] === "R") return `<rect x="${o[1]}" y="${o[2]}" width="${o[3]}" height="${o[4]}" rx="${o[5]}" fill="${C(o[6])}"/>`;
-    if (o[0] === "Y") return `<path d="${o[1]}" fill="none" stroke="${C(o[3])}" stroke-width="${o[2]}" stroke-linecap="round"/>`;
+    if (o[0] === "P") return `<path${acc(o)} d="${o[1]}" fill="${C(o[2])}"/>`;
+    if (o[0] === "C") return `<circle${acc(o)} cx="${o[1]}" cy="${o[2]}" r="${o[3]}" fill="${C(o[4])}"${o[6] ? ` stroke="${C(o[5])}" stroke-width="${o[6]}"` : ""}/>`;
+    if (o[0] === "L") return `<line${acc(o)} x1="${o[1]}" y1="${o[2]}" x2="${o[3]}" y2="${o[4]}" stroke="${C(o[6])}" stroke-width="${o[5]}" stroke-linecap="round"/>`;
+    if (o[0] === "R") return `<rect${acc(o)} x="${o[1]}" y="${o[2]}" width="${o[3]}" height="${o[4]}" rx="${o[5]}" fill="${C(o[6])}"/>`;
+    if (o[0] === "Y") return `<path${acc(o)} d="${o[1]}" fill="none" stroke="${C(o[3])}" stroke-width="${o[2]}" stroke-linecap="round"/>`;
     return "";
   }).join("");
-  return `<svg class="fig" viewBox="0 0 120 100" aria-hidden="true">${parts}</svg>`;
+  return `<svg class="fig" viewBox="0 0 120 100" aria-hidden="true"><g class="rep">${parts}</g></svg>`;
 }
 
 /* ---------- Hábitos ---------- */
@@ -314,7 +317,7 @@ function viewGimnasio() {
       <span class="muted small" style="font-weight:400">${esHoy ? L.hoy : cap(L.dias[wd]) + " " + dateOf(iso).getDate()}</span>
       ${!futuro && n ? `<button class="link small" style="margin-left:auto" data-act="gymReset" data-iso="${iso}">${L.reiniciarDia}</button>` : ""}</h2>
     ${futuro ? `<div class="muted small" style="margin-bottom:10px">${L.vistaPrevia}</div>` : ""}
-    <div class="ex-grid">${items.map(x => `<button class="card ex${done[x.id] ? " on" : ""}" data-act="gym" data-iso="${iso}" data-id="${x.id}" ${futuro ? "disabled" : ""}>
+    <div class="ex-grid">${items.map(x => `<button class="card ex${done[x.id] ? " on" : ""}${esHoy && x.id === items.find(y => !done[y.id])?.id ? " now" : ""}" data-act="gym" data-iso="${iso}" data-id="${x.id}" ${futuro ? "disabled" : ""}>
       ${figSvg(x.fig)}<span class="chk${done[x.id] ? " on" : ""}"></span><b>${esc(x.name)}</b><span class="muted small">${esc(x.sets)}</span></button>`).join("")}</div>
   </div>
   <div class="card" style="margin-top:16px"><h2>${L.historial}</h2>
@@ -349,11 +352,9 @@ function applyStatic() {
   $("#btnLang").textContent = getLang() === "es" ? "EN" : "ES";
   $("#btnLang").setAttribute("aria-label", L.cambiarIdioma);
   const dark = document.documentElement.dataset.theme === "dark";
-  $("#btnTheme").innerHTML = dark ? SUN : MOON; $("#btnTheme").title = dark ? L.temaClaro : L.temaOscuro; $("#btnTheme").setAttribute("aria-label", $("#btnTheme").title);
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#1A1722" : "#6545C8";
+  $("#themeIcon").setAttribute("d", dark ? SUN : MOON); $("#btnTheme").title = dark ? L.temaClaro : L.temaOscuro; $("#btnTheme").setAttribute("aria-label", $("#btnTheme").title);
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#1F1D24" : "#F7F2FA";
 }
-const MOON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`;
-const SUN = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
 function render() {
   updateSync();
   if (state.view === "login") { renderLogin(); return; }

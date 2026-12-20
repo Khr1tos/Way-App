@@ -4,8 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trabajo | Way App</title>
-<meta name="claude:search" content="Gestor personal de proyectos con lista de tareas, portafolio de iniciativas, roadmap tipo Gantt por meses y curva S de plan contra real. Se usa desde el celular o el PC para marcar tareas hechas, ajustar fechas y ver el avance. Diseño limpio en verde suave con tarjetas y gráfico de líneas.">
-<meta name="theme-color" content="#6545C8">
+<meta name="claude:search" content="Gestor personal de proyectos con lista de tareas, portafolio de iniciativas, roadmap tipo Gantt por meses y curva S de plan contra real. Se usa desde el celular o el PC para marcar tareas hechas, ajustar fechas y ver el avance. Diseño limpio en púrpura suave con tarjetas y gráfico de líneas.">
+<meta name="theme-color" content="#F7F2FA">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -13,28 +16,28 @@
 <style>
   :root{
     color-scheme:light;
-    --bg:#F7F6FB; --card:#FFFFFF; --ink:#1E1B29; --muted:#6E6A7C; --line:#E9E6F1;
-    --green:#8B6CE0; --green-d:#6545C8; --green-s:#F1ECFD;
+    --bg:#F7F2FA; --card:#FFFFFF; --ink:#1D1B20; --muted:#49454F; --line:#E6E0E9;
+    --green:#7E5BD6; --green-d:#6750A4; --green-s:#EADDFF;
     --e-def:#BEB9CC; --e-plan:#86A9C9; --e-curso:#8B6CE0; --e-pausa:#E2B45E; --e-ok:var(--accent-ink); --e-cancel:#D9928B;
     --t-done:var(--accent-ink); --t-late:#C9584F; --t-run:#5B8DB8; --t-due:#D29B2E; --t-pend:#B3AEC2;
-    --radius:12px; --shadow:0 1px 2px rgba(30,20,50,.06),0 2px 8px rgba(30,20,50,.04);
+    --radius:20px; --shadow:0 1px 2px rgba(30,20,50,.06),0 2px 8px rgba(30,20,50,.04);
   
-    --soft:#F2F0F7; --soft2:#F9F8FC; --soft3:#EFEDF5; --line2:#DCD8E6; --line3:#D6D2E0; --line4:#CBC7D6;
+    --soft:#F3EDF7; --soft2:#FAF6FD; --soft3:#ECE6F0; --line2:#DCD8E6; --line3:#D6D2E0; --line4:#CBC7D6;
     --warn-bg:#FFF8E6; --warn-line:#F1DFAF; --warn-s:#FFF3D6; --warn-ink:#8A6418; --warn-bg2:#FFFDF2;
-    --late-ink:#A6463E; --late-s:#F8E3E1; --late-line:#EBC9C5; --accent-s2:#ECE5FB; --accent-ink:#4B2FA0; --accent-s3:#F8F5FE; --blue-s:#E4EEF7; --chart:#6545C8; --g-lbl:#2A1F45;
+    --late-ink:#A6463E; --late-s:#F8E3E1; --late-line:#EBC9C5; --accent-s2:#E8DEF8; --accent-ink:#4F378B; --accent-s3:#F7F2FA; --blue-s:#E4EEF7; --chart:#6750A4; --g-lbl:#2A1F45;
   }
   :root[data-theme=dark]{
     color-scheme:dark;
-    --bg:#121018; --card:#1A1722; --ink:#ECE9F4; --muted:#A29BB5; --line:#2C2838;
-    --green:#9B7FF0; --green-d:#7C5CE0; --green-s:#2A2240;
-    --e-def:#5A5468; --e-ok:#9B7FF0; --t-done:#9B7FF0; --t-pend:#6A6478;
-    --soft:#24202D; --soft2:#1E1B26; --soft3:#2A2634; --line2:#3A3546; --line3:#3F3A4C; --line4:#4A4458;
+    --bg:#1F1D24; --card:#2A2830; --ink:#E6E0E9; --muted:#C2BCCB; --line:#3D3A44;
+    --green:#C6AEFF; --green-d:#CDB8FA; --green-s:#4A3D6B;
+    --e-def:#5A5468; --e-ok:#C6AEFF; --t-done:#C6AEFF; --t-pend:#6A6478;
+    --soft:#322F38; --soft2:#26242B; --soft3:#3A3741; --line2:#46424D; --line3:#4A4650; --line4:#55515C;
     --warn-bg:#2E2618; --warn-line:#5A4A22; --warn-s:#3A2F18; --warn-ink:#E8C27A; --warn-bg2:#2A2418;
-    --late-ink:#F08A80; --late-s:#3A2226; --late-line:#5A3036; --accent-s2:#2E2545; --accent-ink:#C4B5FD; --accent-s3:#231D33; --blue-s:#1E2A3A; --chart:#A78BFA; --g-lbl:#ECE9F4;
+    --late-ink:#F08A80; --late-s:#3A2226; --late-line:#5A3036; --accent-s2:#4A4458; --accent-ink:#E8DEF8; --accent-s3:#2E2B36; --blue-s:#2A3442; --chart:#D0BCFF; --g-lbl:#E6E0E9;
     --shadow:0 1px 2px rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.25);
   }
   *{box-sizing:border-box;min-width:0}
-  html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:clip}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Google Sans",Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer}
   .hidden{display:none!important}
