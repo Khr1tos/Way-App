@@ -1,5 +1,5 @@
-// Cache básico para que Rumbo abra rápido y funcione sin señal.
-const CACHE = "rumbo-v1";
+// Cache básico para que Way App abra rápido y funcione sin señal.
+const CACHE = "wayapp-v1";
 const SHELL = ["/", "/index.html", "/app.js", "/gym-data.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/trabajo/", "/trabajo/index.html"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });

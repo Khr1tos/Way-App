@@ -1,6 +1,6 @@
 {
-  "name": "Rumbo",
-  "short_name": "Rumbo",
+  "name": "Way App",
+  "short_name": "Way App",
   "description": "Planner personal: pendientes del día, universidad, trabajo, gimnasio y hábitos.",
   "start_url": "/",
   "scope": "/",

@@ -1,6 +1,6 @@
 rules_version = '2';
 // Cada usuario solo lee y escribe sus propios datos en users/{uid}/...
-// Cubre las colecciones de la hoja de ruta (iniciativas, tareas, cortes) y las nuevas de Rumbo
+// Cubre las colecciones de la hoja de ruta (iniciativas, tareas, cortes) y las nuevas de Way App
 // (pendientes, materias, habitos, gym). Publicar con: firebase deploy --only firestore:rules
 service cloud.firestore {
   match /databases/{database}/documents {

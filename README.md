@@ -1,4 +1,4 @@
-# Rumbo
+# Way App
 
 Planner personal de Jhon: un dashboard con los pendientes del día, el clima, la racha de gimnasio y el estado general, más las secciones Universidad, Trabajo, Gimnasio y Personal.
 
@@ -8,7 +8,7 @@ Es una app web sin framework (HTML, CSS y JavaScript) publicada en Firebase Host
 
 | Ruta | Qué es |
 | --- | --- |
-| `public/index.html`, `public/app.js` | Rumbo: Inicio, Universidad, Trabajo, Gimnasio y Personal |
+| `public/index.html`, `public/app.js` | Way App: Inicio, Universidad, Trabajo, Gimnasio y Personal |
 | `public/gym-data.js` | Plan semanal y dibujos de cada ejercicio, tomados del widget de Android "Daily Workout" |
 | `public/trabajo/index.html` | La hoja de ruta original (To-Do, Portafolio, Roadmap y Curva S) |
 | `public/sw.js` | Cache para abrir rápido y funcionar sin señal |

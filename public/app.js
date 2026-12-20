@@ -1,4 +1,4 @@
-// Rumbo: planner personal. Inicio (dashboard), Universidad, Trabajo, Gimnasio y Personal.
+// Way App: planner personal. Inicio (dashboard), Universidad, Trabajo, Gimnasio y Personal.
 // Usa el mismo proyecto de Firebase que la hoja de ruta (Trabajo › Proyectos y Curva S).
 import { PLAN, FIG } from "./gym-data.js";
 
@@ -48,7 +48,7 @@ const list = col => Object.values(state.data[col]);
 
 /* ---------- Almacenamiento local (sin cuenta o sin conexión a Firebase) ---------- */
 function localStore() {
-  const KEY = "rumbo_v1";
+  const KEY = "wayapp_v1";
   let mem; try { mem = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { mem = {}; }
   COLS.forEach(c => mem[c] = mem[c] || {});
   // La hoja de ruta en modo local guarda sus tareas en otra clave: se leen para el dashboard.
@@ -148,7 +148,7 @@ function habitToggle(h) { const hs = { ...(h.hechos || {}) }; const t = today();
 
 /* ---------- Clima (Open-Meteo, sin clave) ---------- */
 function cargarClima() {
-  try { const c = JSON.parse(localStorage.getItem("rumbo_clima")); if (c && Date.now() - c.at < 30 * 60e3) { state.clima = c; return; } } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem("wayapp_clima")); if (c && Date.now() - c.at < 30 * 60e3) { state.clima = c; return; } } catch (e) {}
   if (!navigator.geolocation) { state.clima = { error: "Tu navegador no comparte ubicación" }; return; }
   navigator.geolocation.getCurrentPosition(async pos => {
     try {
@@ -156,7 +156,7 @@ function cargarClima() {
       const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(3)}&longitude=${lo.toFixed(3)}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`);
       const j = await r.json();
       state.clima = { at: Date.now(), temp: Math.round(j.current.temperature_2m), code: j.current.weather_code, max: Math.round(j.daily.temperature_2m_max[0]), min: Math.round(j.daily.temperature_2m_min[0]), lluvia: j.daily.precipitation_probability_max[0] };
-      localStorage.setItem("rumbo_clima", JSON.stringify(state.clima));
+      localStorage.setItem("wayapp_clima", JSON.stringify(state.clima));
     } catch (e) { state.clima = { error: "No se pudo leer el clima" }; }
     render();
   }, () => { state.clima = { error: "Permite la ubicación para ver el clima" }; render(); }, { maximumAge: 30 * 60e3, timeout: 15000 });
@@ -436,7 +436,7 @@ function renderLogin() {
   $("#tabs").classList.add("hidden"); $("#btnOut").classList.add("hidden"); $("#userName").textContent = "";
   $("#main").innerHTML = `<div class="login">
     <div class="logo" style="margin:0 auto;width:48px;height:48px;border-radius:12px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 20c6 0 6-16 18-16"/></svg></div>
-    <h2>Rumbo</h2><p>Tu día en un solo lugar: universidad, trabajo, gimnasio y lo personal. Ingresa con Google para sincronizar celular y PC.</p>
+    <h2>Way App</h2><p>Tu día en un solo lugar: universidad, trabajo, gimnasio y lo personal. Ingresa con Google para sincronizar celular y PC.</p>
     <button class="primary" id="btnIn">Ingresar con Google</button></div>`;
   $("#btnIn").onclick = async () => {
     const p = new fb.authM.GoogleAuthProvider();
