@@ -1,6 +1,6 @@
 // Cache básico para que Way App abra rápido y funcione sin señal.
-const CACHE = "wayapp-v2";
-const SHELL = ["/", "/index.html", "/app.js", "/gym-data.js", "/i18n.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/trabajo/", "/trabajo/index.html"];
+const CACHE = "wayapp-v3";
+const SHELL = ["/", "/index.html", "/app.js", "/gym-data.js", "/i18n.js", "/finanzas.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/trabajo/", "/trabajo/index.html"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {

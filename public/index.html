@@ -9,6 +9,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
+<script>try{var t=localStorage.getItem("wayapp_theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
   :root{
     color-scheme:light;
@@ -18,6 +19,17 @@
     --a-uni:#4F86C6; --a-trabajo:#2F9C95; --a-personal:#D06BA8; --a-gym:#E08A3C;
     --fig-i:#1E1B29; --fig-a:#7C5CE0; --fig-f:#B7B3C4; --fig-e:#CDC9D8; --fig-g:#E6E3EE; --fig-m:#837E93; --fig-w:#F1EFF6;
     --radius:14px; --shadow:0 1px 2px rgba(30,20,50,.05),0 4px 14px rgba(30,20,50,.04);
+      --hero-from:#FFFFFF; --hero-to:#F4EFFE; --banner-bg:#FFF7E6; --banner-line:#F1DDB0; --heat-part:#CDBDF5;
+  }
+  :root[data-theme=dark]{
+    color-scheme:dark;
+    --bg:#121018; --card:#1A1722; --ink:#ECE9F4; --muted:#A29BB5; --line:#2C2838;
+    --accent:#9B7FF0; --accent-d:#7C5CE0; --accent-s:#2A2240; --accent-deep:#3B2470;
+    --late:#F08A80; --late-s:#3A2226; --warn:#E8C27A;
+    --a-uni:#6FA3DD; --a-trabajo:#4FC1B9; --a-personal:#E08CC0; --a-gym:#F0A35E;
+    --fig-i:#E6E2F0; --fig-a:#A78BFA; --fig-f:#5E586E; --fig-e:#4A4558; --fig-g:#332E3F; --fig-m:#8F89A0; --fig-w:#2A2633;
+    --hero-from:#1F1A2C; --hero-to:#2A2040; --banner-bg:#2E2618; --banner-line:#5A4A22; --heat-part:#4A3A80;
+    --shadow:0 1px 2px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.25);
   }
   *{box-sizing:border-box;min-width:0}
   html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:clip}
@@ -56,8 +68,9 @@
   .areas{grid-template-columns:repeat(3,1fr)}
   @media (max-width:860px){ .top{grid-template-columns:1fr 1fr} .top>:first-child{grid-column:1/-1} .mid,.areas{grid-template-columns:1fr} }
 
-  .hero{background:linear-gradient(135deg,#FFFFFF 0%,#F4EFFE 100%)}
+  .hero{background:linear-gradient(135deg,var(--hero-from) 0%,var(--hero-to) 100%)}
   .lang{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.4px}
+  .lang.theme{width:30px;height:30px;padding:0;display:grid;place-items:center}
   .lang:hover{color:var(--accent-d);border-color:var(--accent)}
   input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .clock{font-size:34px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -112,17 +125,35 @@
   .ex.on{border-color:var(--accent)}
   .heat{display:grid;grid-template-columns:auto repeat(5,1fr);gap:4px;font-size:11.5px;align-items:center}
   .heat i{display:block;height:18px;border-radius:4px;background:var(--line)}
-  .heat i.part{background:#CDBDF5} .heat i.full{background:var(--accent-d)}
+  .heat i.part{background:var(--heat-part)} .heat i.full{background:var(--accent-d)}
 
+  .seg .segl{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:600;color:var(--muted);text-decoration:none}
+  .seg .segl.on{background:var(--accent-s);border-color:transparent;color:var(--accent-d)}
+  .finbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .finbar .ghost{padding:4px 12px;font-size:16px;line-height:1.2}
+  .finbar select{border:1px solid var(--line);border-radius:999px;background:var(--card);padding:5px 10px}
+  .four{grid-template-columns:repeat(4,1fr)}
+  @media (max-width:960px){ .four{grid-template-columns:1fr 1fr} }
+  .budget{display:flex;flex-direction:column;gap:12px}
+  .brow{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
+  .brow .meter{grid-column:1/-1;margin-top:2px;height:6px}
+  .bname{display:flex;flex-direction:column}
+  .bnums{display:flex;align-items:center;gap:6px}
+  input.money{width:140px;text-align:right;font-variant-numeric:tabular-nums}
+  .bnums input.money{border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:var(--card)}
+  form.add.mini{flex-basis:100%;margin-top:6px}
+  form.add.mini input{flex:0 1 140px}
+  form.add select,form.add input{color:var(--ink)}
+  .row > span{font-variant-numeric:tabular-nums;white-space:nowrap}
   form.add{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   form.add input,form.add select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--card)}
   form.add input[name=titulo],form.add input[name=nombre]{flex:1 1 200px}
   .materia{border-left:4px solid var(--c)}
-  .banner{background:#FFF7E6;border:1px solid #F1DDB0;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:13px}
+  .banner{background:var(--banner-bg);border:1px solid var(--banner-line);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:13px}
   .login{max-width:420px;margin:12vh auto 0;text-align:center}
   .login h2{margin:16px 0 6px}
   .login p{color:var(--muted);margin:0 0 20px}
-  .toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;z-index:50}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;z-index:50}
   .toast.on{opacity:1;transform:translate(-50%,0)}
   h3.sec{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:22px 0 10px}
 
@@ -149,6 +180,7 @@
       <a class="tab" href="#personal" data-view="personal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span data-i18n="nav.personal">Personal</span></a>
     </nav>
     <div class="who">
+      <button class="lang theme" id="btnTheme" aria-label="Modo oscuro"></button>
       <button class="lang" id="btnLang" title="Cambiar idioma / Change language">EN</button>
       <span class="sync" id="sync" title="Sincronizado"></span>
       <span class="nm" id="userName"></span>

@@ -2,6 +2,7 @@
 // Proyecto de Firebase: way-app-jhon. La hoja de ruta (Trabajo › Proyectos y Curva S) usa el mismo.
 import { PLAN, FIG } from "./gym-data.js";
 import { T, setLang, getLang } from "./i18n.js";
+import { FIN_COLS, crearFinanzas } from "./finanzas.js";
 
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyB35hEIq8PhpKEqNSSUKRLuhg0GL2li45c",
@@ -34,11 +35,12 @@ const fmtDate = iso => { if (!iso) return ""; const t = today(), L = T();
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), 2200); }
 
 /* ---------- Estado ---------- */
-const COLS = ["pendientes", "materias", "habitos", "gym"];
-const state = { view: "inicio", rango: "hoy", gymDay: null, user: null, local: true, ready: false, pending: false, clima: null,
-  data: { pendientes: {}, materias: {}, habitos: {}, gym: {}, tareas: {}, iniciativas: {} } };
+const COLS = ["pendientes", "materias", "habitos", "gym", ...FIN_COLS];
+const state = { view: "inicio", rango: "hoy", gymDay: null, finMes: null, user: null, local: true, ready: false, pending: false, clima: null,
+  data: { pendientes: {}, materias: {}, habitos: {}, gym: {}, tareas: {}, iniciativas: {}, ...Object.fromEntries(FIN_COLS.map(c => [c, {}])) } };
 let store = null;
 const list = col => Object.values(state.data[col]);
+let fin = null; // se crea después de definir las utilidades de render
 
 /* ---------- Almacenamiento local (sin conexión a Firebase) ---------- */
 function localStore() {
@@ -243,7 +245,8 @@ function viewInicio() {
     <a class="card area" href="#trabajo" style="--c:var(--a-trabajo)"><h2>${L.areas.trabajo} <span class="cnt">${trab.length}</span></h2>
       <div class="small">${L.tareasAbiertas(tareasAbiertas.length)}${tareasVencidas ? ` · <b style="color:var(--late)">${L.vencidas(tareasVencidas)}</b>` : ""}</div></a>
     <a class="card area" href="#personal" style="--c:var(--a-personal)"><h2>${L.areas.personal} <span class="cnt">${pers.length}</span></h2>
-      <div class="small">${habs.length ? `${L.habitosHoy}: <b>${habHoy}/${habs.length}</b>` : L.agregaHabitos}</div></a>
+      <div class="small">${habs.length ? `${L.habitosHoy}: <b>${habHoy}/${habs.length}</b>` : L.agregaHabitos}</div>
+      ${fin.resumen().ingresos ? `<div class="small" style="margin-top:4px">${L.fin.resumenInicio(`<b>${fin.fmt(fin.resumen().queda)}</b>`)}</div>` : ""}</a>
   </div>`;
 }
 
@@ -319,9 +322,10 @@ function viewGimnasio() {
     ${semanas.map(l => `<span class="muted" style="padding-right:6px">${dateOf(l).getDate()} ${L.mesesC[dateOf(l).getMonth()]}</span>${[0, 1, 2, 3, 4].map(i => { const d = addDays(l, i), s = gymShare(d); return `<i class="${s === 1 ? "full" : s > 0 ? "part" : ""}" title="${fmtDate(d)}: ${Math.round(s * 100)} %"></i>`; }).join("")}`).join("")}</div></div>`;
 }
 
+const subPersonal = () => `<div class="seg" style="margin-bottom:14px"><a class="segl${state.view === "personal" ? " on" : ""}" href="#personal">${T().fin.general}</a><a class="segl${state.view === "finanzas" ? " on" : ""}" href="#finanzas">${T().fin.tab}</a></div>`;
 function viewPersonal() {
   const L = T(), t = today(), habs = list("habitos").sort((a, b) => (a.orden || 0) - (b.orden || 0));
-  return `<div class="grid mid">
+  return `${subPersonal()}<div class="grid mid">
     ${seccionPendientes("personal", L.pendPersonal)}
     <div class="side"><div class="card"><h2>${L.habitosHoy} <span class="cnt">${habs.filter(h => h.hechos?.[t]).length}/${habs.length}</span></h2>
       <div class="list">${habs.map(h => { const on = !!h.hechos?.[t], r = habitStreak(h); return `<div class="row${on ? " done" : ""}">
@@ -333,8 +337,10 @@ function viewPersonal() {
   </div>`;
 }
 
+fin = crearFinanzas({ state, store: () => store, T, esc, today, newId, toast, render: () => render(), getLang, fmtDate });
+
 /* ---------- Render ---------- */
-const VIEWS = ["inicio", "universidad", "trabajo", "gimnasio", "personal"];
+const VIEWS = ["inicio", "universidad", "trabajo", "gimnasio", "personal", "finanzas"];
 let deferred = false;
 function applyStatic() {
   const L = T();
@@ -342,7 +348,12 @@ function applyStatic() {
   document.querySelectorAll("[data-i18n]").forEach(el => { const v = el.dataset.i18n.split(".").reduce((o, k) => o?.[k], L); if (typeof v === "string") el.textContent = v; });
   $("#btnLang").textContent = getLang() === "es" ? "EN" : "ES";
   $("#btnLang").setAttribute("aria-label", L.cambiarIdioma);
+  const dark = document.documentElement.dataset.theme === "dark";
+  $("#btnTheme").innerHTML = dark ? SUN : MOON; $("#btnTheme").title = dark ? L.temaClaro : L.temaOscuro; $("#btnTheme").setAttribute("aria-label", $("#btnTheme").title);
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#1A1722" : "#6545C8";
 }
+const MOON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`;
+const SUN = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
 function render() {
   updateSync();
   if (state.view === "login") { renderLogin(); return; }
@@ -351,10 +362,10 @@ function render() {
   if (a && $("#main").contains(a) && ["INPUT", "SELECT", "TEXTAREA"].includes(a.tagName) && a.value) { deferred = true; return; }
   deferred = false;
   $("#tabs").classList.remove("hidden");
-  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === state.view));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === (state.view === "finanzas" ? "personal" : state.view)));
   if (!state.ready) { $("#main").innerHTML = `<div class="empty">${T().cargando}</div>`; return; }
   const banner = state.local ? `<div class="banner">${T().modoLocal}</div>` : "";
-  const html = state.view === "universidad" ? viewUniversidad() : state.view === "trabajo" ? viewTrabajo() : state.view === "gimnasio" ? viewGimnasio() : state.view === "personal" ? viewPersonal() : viewInicio();
+  const html = state.view === "universidad" ? viewUniversidad() : state.view === "trabajo" ? viewTrabajo() : state.view === "gimnasio" ? viewGimnasio() : state.view === "personal" ? viewPersonal() : state.view === "finanzas" ? subPersonal() + fin.view() : viewInicio();
   const sx = scrollX, sy = scrollY; $("#main").innerHTML = banner + html; scrollTo(sx, sy);
 }
 document.addEventListener("focusout", () => setTimeout(() => { if (deferred && !$("#main").contains(document.activeElement)) render(); }, 0));
@@ -365,6 +376,7 @@ function updateSync() {
 function fromHash() { const h = location.hash.slice(1); state.view = VIEWS.includes(h) ? h : "inicio"; }
 addEventListener("hashchange", () => { if (state.view === "login") return; fromHash(); state.gymDay = null; render(); scrollTo(0, 0); });
 addEventListener("online", updateSync); addEventListener("offline", updateSync);
+$("#btnTheme").onclick = () => { const r = document.documentElement, t = r.dataset.theme === "dark" ? "light" : "dark"; r.dataset.theme = t; try { localStorage.setItem("wayapp_theme", t); } catch (e) {} applyStatic(); };
 $("#btnLang").onclick = () => { setLang(getLang() === "es" ? "en" : "es"); applyStatic(); deferred = false; render(); };
 // Reloj del dashboard y cambio de día a medianoche.
 let lastDay = today();
@@ -374,6 +386,7 @@ setInterval(() => { const c = $("#clock"); if (c) c.textContent = new Date().toL
 $("#main").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b || !store) return;
   const id = b.dataset.id, act = b.dataset.act, L = T();
+  if (act.startsWith("fin") && fin.onClick(act, b)) return;
   if (act === "toggle") toggle(state.data.pendientes[id]);
   else if (act === "del") { const p = state.data.pendientes[id]; store.remove("pendientes", id); toast(`${L.borrado}: ${p?.titulo || ""}`); }
   else if (act === "rango") { state.rango = b.dataset.r; render(); }
@@ -390,6 +403,7 @@ $("#main").addEventListener("click", e => {
 $("#main").addEventListener("submit", e => {
   const f = e.target.closest("form[data-form]"); if (!f || !store) return; e.preventDefault();
   const v = Object.fromEntries(new FormData(f).entries()), kind = f.dataset.form;
+  if (kind.startsWith("fin")) { if (fin.onSubmit(kind, v, f)) { f.reset(); document.activeElement?.blur(); deferred = false; render(); } return; }
   if (kind === "quick") {
     let area = v.area, materia = "";
     if (area.startsWith("m:")) { materia = area.slice(2); area = "universidad"; }
@@ -406,6 +420,8 @@ $("#main").addEventListener("submit", e => {
   }
   f.reset(); document.activeElement?.blur(); deferred = false; render();
 });
+
+$("#main").addEventListener("change", e => { const el = e.target.closest("[data-fin]"); if (el && store) { fin.onChange(el); } });
 
 /* ---------- Arranque ---------- */
 let fb = null;

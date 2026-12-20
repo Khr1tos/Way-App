@@ -9,6 +9,8 @@ Es una app web sin framework (HTML, CSS y JavaScript) publicada en Firebase Host
 | Ruta | Qué es |
 | --- | --- |
 | `public/index.html`, `public/app.js` | Way App: Inicio, Universidad, Trabajo, Gimnasio y Personal |
+| `public/finanzas.js` | Finanzas (en Personal): presupuesto mensual por categoría, ingresos, gastos fijos, deudas, ahorros y gastos del mes |
+| `public/i18n.js` | Textos en español e inglés |
 | `public/gym-data.js` | Plan semanal y dibujos de cada ejercicio, tomados del widget de Android "Daily Workout" |
 | `public/trabajo/index.html` | La hoja de ruta original (To-Do, Portafolio, Roadmap y Curva S) |
 | `public/sw.js` | Cache para abrir rápido y funcionar sin señal |
@@ -22,6 +24,7 @@ Es una app web sin framework (HTML, CSS y JavaScript) publicada en Firebase Host
 | `materias` | `nombre`, `profesor`, `horario`, `color` |
 | `habitos` | `nombre`, `hechos` (mapa de fechas) |
 | `gym` | Un documento por fecha con los ejercicios hechos |
+| `fin_categorias`, `fin_meses`, `fin_fijos`, `fin_movs`, `fin_deudas`, `fin_ahorros` | Finanzas. Los pagos de fijos y deudas y los aportes a ahorros se guardan como gastos del mes en `fin_movs` |
 | `iniciativas`, `tareas`, `cortes` | Hoja de ruta y Curva S (sin cambios) |
 
 Si Firebase no carga, la app pasa a modo local y guarda en el navegador.
