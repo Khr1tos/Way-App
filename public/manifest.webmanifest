@@ -1,13 +1,20 @@
 {
-  "name": "Roadmap y Curva S",
-  "short_name": "Roadmap",
-  "start_url": "./",
+  "name": "Rumbo",
+  "short_name": "Rumbo",
+  "description": "Planner personal: pendientes del día, universidad, trabajo, gimnasio y hábitos.",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#F4F6F3",
   "theme_color": "#4E8F2F",
   "lang": "es",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Gimnasio", "url": "/#gimnasio"},
+    {"name": "Universidad", "url": "/#universidad"},
+    {"name": "Proyectos y Curva S", "url": "/trabajo/"}
   ]
 }

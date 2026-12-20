@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trabajo | Rumbo</title>
+<meta name="claude:search" content="Gestor personal de proyectos con lista de tareas, portafolio de iniciativas, roadmap tipo Gantt por meses y curva S de plan contra real. Se usa desde el celular o el PC para marcar tareas hechas, ajustar fechas y ver el avance. Diseño limpio en verde suave con tarjetas y gráfico de líneas.">
+<meta name="theme-color" content="#4E8F2F">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#F4F6F3; --card:#FFFFFF; --ink:#1F2A24; --muted:#6B7670; --line:#E3E8E2;
+    --green:#6BB33F; --green-d:#4E8F2F; --green-s:#EAF4E2;
+    --e-def:#B9C1BB; --e-plan:#86A9C9; --e-curso:#6BB33F; --e-pausa:#E2B45E; --e-ok:#3E7D32; --e-cancel:#D9928B;
+    --t-done:#3E7D32; --t-late:#C9584F; --t-run:#5B8DB8; --t-due:#D29B2E; --t-pend:#AEB7B0;
+    --radius:12px; --shadow:0 1px 2px rgba(20,40,25,.06),0 2px 8px rgba(20,40,25,.04);
+  }
+  *{box-sizing:border-box;min-width:0}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:clip}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .hidden{display:none!important}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+  header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+  .bar{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:32px;height:32px;border-radius:8px;background:var(--green-d);display:grid;place-items:center;flex:none}
+  .brand h1{font-size:16px;margin:0;font-weight:600;white-space:nowrap}
+  .brand small{display:block;color:var(--muted);font-size:12px;margin-top:-2px}
+  .tabs{display:flex;gap:4px;margin-left:auto}
+  .tab{border:0;background:transparent;padding:8px 14px;border-radius:8px;color:var(--muted);font-weight:600}
+  .tab.on{background:var(--green-s);color:var(--green-d)}
+  .who{display:flex;align-items:center;gap:8px;margin-left:8px}
+  .sync{width:9px;height:9px;border-radius:50%;background:var(--green);flex:none}
+  .sync.pending{background:var(--e-pausa)} .sync.off{background:var(--e-cancel)}
+  .ghost{border:1px solid var(--line);background:var(--card);padding:7px 11px;border-radius:8px;color:var(--muted);font-size:13px}
+  .ghost:hover{border-color:#cfd7ce;color:var(--ink)}
+
+  main{max-width:1180px;margin:0 auto;padding:16px 16px 100px}
+  .banner{background:#FFF8E6;border:1px solid #F1DFAF;color:#6B5420;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13px}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
+  .kpi .lb{color:var(--muted);font-size:12px}
+  .kpi .vl{font-size:26px;font-weight:650;margin-top:2px;letter-spacing:-.5px}
+  .kpi .sub{color:var(--muted);font-size:12px}
+  .pos{color:var(--green-d)} .neg{color:#B5524A}
+
+  .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+  .tools input,.tools select{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 10px;font-size:16px}
+  .tools input[type=search]{flex:1 1 220px}
+  .tools label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+  .primary{border:0;background:var(--green-d);color:#fff;padding:9px 14px;border-radius:8px;font-weight:600}
+  .primary:hover{background:#447d29}
+
+  .group{margin-bottom:18px}
+  .group h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 8px;font-weight:650;display:flex;gap:8px;align-items:center}
+  .cnt{background:var(--line);color:var(--muted);border-radius:10px;padding:0 7px;font-size:11px;text-transform:none;letter-spacing:0}
+  .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+  .item{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px;border:1px solid transparent;text-align:left;width:100%}
+  .item:hover{border-color:#d5ddd4}
+  .item .top{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px}
+  .code{font-size:12px;color:var(--muted);font-weight:600}
+  .item .nm{font-weight:600;margin-bottom:8px}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--muted);font-size:12px}
+  .chip{background:#F0F3EF;border-radius:6px;padding:1px 7px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .prog{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .track{flex:1;height:6px;background:#EDF0EC;border-radius:4px;overflow:hidden}
+  .fill{height:100%;background:var(--green);border-radius:4px}
+  .prog span{font-size:12px;font-weight:600;width:36px;text-align:right}
+  .empty{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px;text-align:center;color:var(--muted)}
+  .empty .primary{margin-top:12px}
+
+  /* To-Do */
+  .tasks{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .task{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .task:last-child{border-bottom:0}
+  .chk{width:24px;height:24px;border-radius:7px;border:2px solid #C4CCC5;background:#fff;flex:none;display:grid;place-items:center;padding:0}
+  .chk.on{background:var(--t-done);border-color:var(--t-done)}
+  .chk.half{border-color:var(--t-run)}
+  .task .body{flex:1;cursor:pointer;min-width:0}
+  .task .tn{font-weight:550}
+  .task.done .tn{color:var(--muted);text-decoration:line-through}
+  .task .tm{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--muted);font-size:12px;margin-top:2px}
+  .tag{font-size:11px;font-weight:700;padding:1px 8px;border-radius:10px;white-space:nowrap}
+  .tg-done{background:#E5F2DC;color:#3E7D32}.tg-late{background:#F8E3E1;color:#A6463E}.tg-run{background:#E4EEF7;color:#3C6A93}.tg-due{background:#FFF3D6;color:#8A6418}.tg-pend{background:#F0F3EF;color:#6B7670}
+  .tav{font-size:12px;font-weight:700;color:var(--muted);width:38px;text-align:right;flex:none}
+
+  /* Roadmap */
+  .panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px}
+  .ph{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .ph h3{margin:0;font-size:15px}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}
+  .gantt{display:grid;grid-template-columns:280px minmax(0,1fr);font-size:13px}
+  .g-cell{border-bottom:1px solid var(--line);padding:7px 8px;min-height:38px;display:flex;align-items:center}
+  .g-name{border-right:1px solid var(--line);gap:8px;cursor:pointer}
+  .g-name .t{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .g-name.sub{padding-left:30px;color:var(--muted);font-size:12px;min-height:30px}
+  .g-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));padding:0}
+  .g-months div{font-size:11px;color:var(--muted);text-align:center;padding:8px 0;border-left:1px solid var(--line)}
+  .ms{display:none}
+  .g-sec{grid-column:1/-1;background:#F7F9F6;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;padding:6px 8px;border-bottom:1px solid var(--line)}
+  .g-line{position:relative;padding:0;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:calc(100%/12) 100%}
+  .g-line.sub{min-height:30px}
+  .g-barbox{position:absolute;top:9px;bottom:9px;border-radius:6px;overflow:hidden;cursor:pointer;min-width:6px}
+  .g-line.sub .g-barbox{top:10px;bottom:10px;border-radius:4px}
+  .g-bar{position:absolute;inset:0;opacity:.3}
+  .g-done{position:absolute;left:0;top:0;bottom:0;opacity:.95}
+  .g-lbl{position:absolute;left:6px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;color:#21321f;white-space:nowrap}
+  .g-nodate{font-size:11px;color:#9aa49d;padding-left:8px;font-style:italic}
+  .today{position:absolute;top:0;bottom:0;width:2px;background:#C9584F;opacity:.55;pointer-events:none}
+  .chev{width:18px;flex:none;color:var(--muted);font-size:11px;transition:transform .15s}
+  .chev.open{transform:rotate(90deg)}
+
+  /* Curva S */
+  .chart{width:100%;height:auto;display:block}
+  table.tb{width:100%;border-collapse:collapse;font-size:13px}
+  .tb th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);text-align:right;padding:8px;border-bottom:1px solid var(--line);font-weight:650}
+  .tb th:first-child,.tb td:first-child{text-align:left}
+  .tb td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+  .tb input{width:76px;text-align:right;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:#FFFDF2;font-size:16px}
+  .tb tr.cur td{background:#F7FBF3}
+  .badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px}
+  .b-ok{background:var(--green-s);color:var(--green-d)} .b-bad{background:#F8E5E3;color:#A6463E} .b-pend{background:#F0F3EF;color:var(--muted)}
+  .row2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+  .cut{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;color:var(--muted);font-size:13px}
+  .cut select{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:var(--card);font-size:16px}
+
+  /* Modal */
+  .ov{position:fixed;inset:0;background:rgba(20,30,22,.35);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  .md{background:var(--card);width:100%;max-width:660px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom))}
+  @media(min-width:700px){.ov{align-items:center}.md{border-radius:16px}}
+  .md h3{margin:0 0 12px;font-size:16px}
+  .md h4{margin:18px 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .f{display:flex;flex-direction:column;gap:4px}
+  .f.full{grid-column:1/-1}
+  .f label{font-size:12px;color:var(--muted);font-weight:600}
+  .f input,.f select,.f textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;width:100%;font-size:16px}
+  .f textarea{min-height:60px;resize:vertical}
+  .rng{display:flex;gap:10px;align-items:center}
+  .rng input[type=range]{flex:1;accent-color:var(--green-d)}
+  .rng input[type=number]{width:80px}
+  .acts{display:flex;gap:8px;justify-content:space-between;margin-top:16px}
+  .danger{border:1px solid #EBC9C5;background:#fff;color:#A6463E;padding:9px 14px;border-radius:8px;font-weight:600}
+  .err{color:#A6463E;font-size:12px;min-height:16px;margin-top:6px}
+  .sum{display:flex;flex-wrap:wrap;gap:8px 18px;background:#F7F9F6;border-radius:10px;padding:10px 12px;font-size:13px;color:var(--muted)}
+  .sum b{color:var(--ink)}
+  .mini{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .mini .task{padding:8px 10px}
+  .addrow{display:grid;grid-template-columns:minmax(0,1fr) 140px 140px auto;gap:8px;margin-top:8px}
+  .addrow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px}
+
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#24332A;color:#fff;padding:9px 14px;border-radius:8px;font-size:13px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.on{opacity:1}
+  .login{max-width:380px;margin:12vh auto 0;background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:28px;text-align:center}
+  .login h2{margin:12px 0 6px;font-size:18px}
+  .login p{color:var(--muted);margin:0 0 18px}
+  .foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:18px}
+
+  @media(max-width:760px){
+    .tabs{position:fixed;left:0;right:0;bottom:0;margin:0;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;z-index:30}
+    .tab{flex:1;padding:10px 4px;font-size:13px}
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .kpi .vl{font-size:22px}
+    .list{grid-template-columns:1fr}
+    .row2{grid-template-columns:1fr}
+    .fg{grid-template-columns:1fr}
+    .who .nm{display:none}
+    .gantt{grid-template-columns:1fr}
+    .g-head-name{display:none!important}
+    .g-name{border-right:0;border-bottom:0;min-height:0;padding:8px 4px 2px}
+    .g-name.sub{padding-left:26px;min-height:0}
+    .g-line{min-height:30px}
+    .g-line.sub{min-height:24px}
+    .g-barbox{top:6px;bottom:6px}
+    .g-line.sub .g-barbox{top:7px;bottom:7px}
+    .ml{display:none}.ms{display:inline}
+    .tools select{flex:1 1 140px}
+    .tb th,.tb td{padding:6px 4px;white-space:nowrap}
+    .tb input{width:62px}
+    .tb .hm{display:none}
+    .addrow{grid-template-columns:1fr 1fr}
+    .addrow input:first-child{grid-column:1/-1}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="/" title="Volver a Rumbo" style="text-decoration:none;color:inherit">
+      <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 20c6 0 6-16 18-16"/></svg></div>
+      <div><h1>Trabajo · Roadmap <span id="hYear">2027</span></h1><small>← Rumbo · Proyectos y Curva S</small></div>
+    </a>
+    <nav class="tabs" id="tabs">
+      <button class="tab on" data-view="todo">To-Do</button>
+      <button class="tab" data-view="portafolio">Portafolio</button>
+      <button class="tab" data-view="roadmap">Roadmap</button>
+      <button class="tab" data-view="curva">Curva S</button>
+    </nav>
+    <div class="who">
+      <span class="sync" id="sync" title="Sincronizado"></span>
+      <span class="nm" id="userName"></span>
+      <button class="ghost hidden" id="btnOut">Salir</button>
+    </div>
+  </div>
+</header>
+<main id="main"><div class="empty">Cargando…</div></main>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* =====================================================================
+   CONFIGURACIÓN DE FIREBASE
+   Pega aquí el objeto firebaseConfig de tu proyecto
+   (Consola de Firebase › Configuración del proyecto › Tus apps › Web).
+   Si lo dejas vacío, la página funciona en "modo local".
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDKpYX3kfLZKA9MFOFhWAduQBvVMW5qzW4",
+  authDomain: "roadmap-jhon-osma.firebaseapp.com",
+  projectId: "roadmap-jhon-osma",
+  storageBucket: "roadmap-jhon-osma.firebasestorage.app",
+  messagingSenderId: "84389470455",
+  appId: "1:84389470455:web:8ca6b145ce6a495206f3f2"
+};
+const FIREBASE_VERSION = "10.12.2";
+
+/* ---------- Catálogos ---------- */
+const TIPOS = ["Proyecto","Desarrollo","Power Apps","Power BI","Mejora","Rutina","Otro"];
+const PRIORIDADES = ["Alta","Media","Baja"];
+const ESTADOS = ["Por definir","Planeado","En curso","En pausa","Completado","Cancelado"];
+const ESTADO_COLOR = {"Por definir":"var(--e-def)","Planeado":"var(--e-plan)","En curso":"var(--e-curso)","En pausa":"var(--e-pausa)","Completado":"var(--e-ok)","Cancelado":"var(--e-cancel)"};
+const TSTATE = {done:["Hecha","tg-done"],late:["Vencida","tg-late"],run:["En curso","tg-run"],due:["Por iniciar","tg-due"],pend:["Pendiente","tg-pend"]};
+const MESES = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+const MESES_L = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const RESP = "Jhon Alexander Osma";
+
+/* ---------- Datos iniciales (desde el Excel) ---------- */
+const SEED = {"P":[{"c":"P-001","n":"Depuración de workspaces de Power BI: inventario de dashboards, modelos y fuentes; retiro de lo que está en desuso","t":"Mejora","f":"Gobierno de datos y BI","p":"Alta","e":"En curso","w":1,"d":"Inventario completo por workspace; reportes y fuentes obsoletos archivados o eliminados","m":"Primer paso del frente: sin inventario no se puede centralizar. Validar con cada dueño antes de eliminar."},{"c":"P-002","n":"Estructura centralizada de workspaces por área: nomenclatura, permisos y responsables","t":"Proyecto","f":"Gobierno de datos y BI","p":"Alta","e":"Planeado","w":2,"d":"Mapa de workspaces aprobado; reportes migrados; matriz de accesos por rol","m":"Depende de P-001."},{"c":"P-003","n":"Portal de búsqueda y acceso centralizado a dashboards, aplicativos y enlaces","t":"Power Apps","f":"Gobierno de datos y BI","p":"Media","e":"Planeado","w":2,"d":"Portal publicado con buscador y catálogo por área; número de usuarios activos","m":"Se alimenta del inventario de P-001 y la estructura de P-002. Definir si vive en Power Apps o en SharePoint."},{"c":"P-004","n":"Documentación técnica y funcional de proyectos y aplicativos","t":"Mejora","f":"Gobierno de datos y BI","p":"Media","e":"Planeado","w":1,"d":"Ficha por activo (objetivo, fuentes, modelo, responsable, frecuencia de actualización); % de activos documentados","m":"Actividad continua: documentar cada entregable al cerrarlo. Las fichas pueden alojarse en la Biblioteca de UNA (P-007)."},{"c":"P-005","n":"UNA – Cierre del módulo de Onboarding","t":"Power Apps","f":"Universidad del Almidón (UNA)","p":"Alta","e":"En curso","w":1,"d":"Módulo en producción; colaboradores nuevos con ruta de onboarding asignada","m":"Desarrollo en curso. Listar pendientes y criterios de cierre con el usuario funcional."},{"c":"P-006","n":"UNA – Módulo de Evaluaciones: evaluación por módulo con calificación y registro de resultados","t":"Power Apps","f":"Universidad del Almidón (UNA)","p":"Media","e":"Planeado","w":2,"d":"Evaluaciones activas; % de aprobación por módulo y por colaborador","m":"Depende de P-005 (usuarios y rutas de formación)."},{"c":"P-007","n":"UNA – Módulo Biblioteca documental: carga, versiones, aprobación y consulta por planta","t":"Power Apps","f":"Universidad del Almidón (UNA)","p":"Media","e":"En curso","w":2,"d":"Biblioteca en producción; documentos de cada planta cargados y aprobados","m":"Avance previo: pantallas y flujos UNA_SubirArchivo / UNA_ObtenerPdf."},{"c":"P-008","n":"UNA – Agente de consulta sobre la documentación de la Biblioteca (IA)","t":"Proyecto","f":"Universidad del Almidón (UNA)","p":"Baja","e":"Planeado","w":2,"d":"Piloto con un área: el agente responde preguntas citando el documento fuente","m":"Depende de P-007 con documentos cargados y depurados. Validar con TI la herramienta permitida (p. ej. Copilot Studio) y las licencias."},{"c":"P-009","n":"Remapeo de indicadores 4C (Care, Customer, Capacity, Cost) para Resultados Canales 2.0","t":"Proyecto","f":"Resultados Canales 2.0","p":"Alta","e":"Planeado","w":2,"d":"Matriz de indicadores 4C por canal: definición, fórmula, fuente, frecuencia y responsable","m":"Define qué se mide; es el punto de partida del frente."},{"c":"P-010","n":"Reorganización de rutas y ubicaciones de los archivos fuente","t":"Mejora","f":"Resultados Canales 2.0","p":"Alta","e":"Planeado","w":1,"d":"Estructura de carpetas estándar en SharePoint; fuentes reubicadas y conexiones actualizadas","m":"Coordinar con P-001 para no romper reportes vigentes (FUP, L&D, FMS)."},{"c":"P-011","n":"Estandarización de la información de consumos y producción (agua, gas, vapor y energía)","t":"Proyecto","f":"Resultados Canales 2.0","p":"Alta","e":"Planeado","w":2,"d":"Tabla única de consumos y producción por canal, con unidades y periodicidad homologadas","m":"Relacionado con el aplicativo de monitoreo de utilities."},{"c":"P-012","n":"Remapeo de referencias maestras: productos, canales y centros de costo","t":"Proyecto","f":"Resultados Canales 2.0","p":"Alta","e":"Planeado","w":2,"d":"Tablas maestras validadas (producto – canal – centro de costo) sin duplicados","m":"Requiere validación con Costos / Finanzas."},{"c":"P-013","n":"Hub de Información: modelo de datos central de Canales 2.0","t":"Proyecto","f":"Resultados Canales 2.0","p":"Alta","e":"Planeado","w":3,"d":"Modelo semántico y dataflows compartidos que alimentan los dashboards","m":"Depende de P-010, P-011 y P-012."},{"c":"P-014","n":"Dashboard Resultados Canales 2.0: Seguridad, Calidad, Manufactura, Mantenimiento, Costos y RH","t":"Power BI","f":"Resultados Canales 2.0","p":"Alta","e":"Planeado","w":3,"d":"Dashboard publicado con las 6 vistas y usado en la revisión de resultados","m":"Depende de P-009 y P-013. Puede liberarse por vistas a medida que cada fuente quede lista."},{"c":"P-015","n":"Estandarización de dashboards e información del equipo EHS / Seguridad","t":"Power BI","f":"EHS / Seguridad","p":"Media","e":"Planeado","w":2,"d":"Indicadores, formatos de captura y diseño estándar para los reportes de EHS","m":"Alinear con la vista de Seguridad de P-014 para no duplicar indicadores."},{"c":"P-016","n":"Gestor de ideas, savings y proyectos: registro, control y seguimiento","t":"Proyecto","f":"Mejora continua","p":"Alta","e":"En curso","w":2,"d":"Registro único (DB Workshop) integrado con el Gestor de Ideas y el dashboard de Savings para gerencia","m":"Avance previo: dashboard Savings Ideas y tabla tblPortafolio."}],"T":[{"c":"P-001","n":"Inventariar workspaces, reportes, modelos semánticos y fuentes","i":"2026-12-15","f":"2026-12-23","a":70},{"c":"P-001","n":"Identificar dueño, uso real (métricas de uso) y última actualización de cada reporte","i":"2027-01-04","f":"2027-01-13","a":0},{"c":"P-001","n":"Clasificar cada activo: mantener, migrar, archivar o eliminar","i":"2027-01-14","f":"2027-01-20","a":0},{"c":"P-001","n":"Validar la clasificación con los dueños y respaldar los .pbix","i":"2027-01-21","f":"2027-01-25","a":0},{"c":"P-001","n":"Archivar o eliminar lo obsoleto y dejar el inventario final","i":"2027-01-26","f":"2027-01-28","a":0},{"c":"P-002","n":"Proponer estructura de workspaces por área y reglas de nomenclatura","i":"2027-02-01","f":"2027-02-12","a":0},{"c":"P-002","n":"Definir roles y matriz de accesos (administrador, miembro, lector)","i":"2027-02-15","f":"2027-02-26","a":0},{"c":"P-002","n":"Aprobar la estructura con jefatura y TI","i":"2027-03-01","f":"2027-03-05","a":0},{"c":"P-002","n":"Crear workspaces y migrar reportes vigentes","i":"2027-03-08","f":"2027-03-24","a":0},{"c":"P-002","n":"Comunicar la nueva estructura y accesos a los usuarios","i":"2027-03-25","f":"2027-03-31","a":0},{"c":"P-003","n":"Definir alcance y plataforma del portal (SharePoint o Power Apps)","i":"2027-09-13","f":"2027-09-17","a":0},{"c":"P-003","n":"Crear la lista de catálogo de enlaces (área, tipo, dueño, URL)","i":"2027-09-20","f":"2027-09-24","a":0},{"c":"P-003","n":"Cargar el catálogo a partir del inventario de workspaces","i":"2027-09-27","f":"2027-10-08","a":0},{"c":"P-003","n":"Construir el portal con buscador y filtros por área","i":"2027-10-11","f":"2027-10-22","a":0},{"c":"P-003","n":"Piloto con usuarios y publicación","i":"2027-10-25","f":"2027-10-29","a":0},{"c":"P-004","n":"Diseñar la plantilla de ficha técnica y funcional","i":"2027-02-01","f":"2027-02-05","a":0},{"c":"P-004","n":"Documentar los dashboards en producción (FUP, L&D, FMS, Savings)","i":"2027-02-08","f":"2027-04-30","a":0},{"c":"P-004","n":"Documentar los aplicativos Power Apps (UNA, utilities)","i":"2027-05-03","f":"2027-06-30","a":0},{"c":"P-004","n":"Documentar cada entregable 2027 al cerrarlo","i":"2027-07-01","f":"2027-11-30","a":0},{"c":"P-004","n":"Revisión anual de fichas y publicación en la biblioteca","i":"2027-12-01","f":"2027-12-17","a":0},{"c":"P-005","n":"Pantallas y flujo base del módulo de onboarding","i":"2026-10-01","f":"2026-11-30","a":100},{"c":"P-005","n":"Listar pendientes y criterios de cierre con el usuario funcional","i":"2027-01-04","f":"2027-01-08","a":0},{"c":"P-005","n":"Ajustes y corrección de errores","i":"2027-01-11","f":"2027-01-29","a":0},{"c":"P-005","n":"Pruebas con usuarios (UAT)","i":"2027-02-01","f":"2027-02-05","a":0},{"c":"P-005","n":"Paso a producción y capacitación","i":"2027-02-08","f":"2027-02-12","a":0},{"c":"P-006","n":"Diseñar el modelo de datos (preguntas, intentos, resultados)","i":"2027-03-01","f":"2027-03-12","a":0},{"c":"P-006","n":"Construir el banco de preguntas por módulo con cada área","i":"2027-03-15","f":"2027-04-02","a":0},{"c":"P-006","n":"Pantallas de evaluación y calificación automática","i":"2027-04-05","f":"2027-04-30","a":0},{"c":"P-006","n":"Reporte de resultados por módulo y colaborador","i":"2027-05-03","f":"2027-05-07","a":0},{"c":"P-006","n":"Pruebas y publicación","i":"2027-05-10","f":"2027-05-14","a":0},{"c":"P-007","n":"Pantallas y flujos de carga y visor PDF (UNA_SubirArchivo / UNA_ObtenerPdf)","i":"2026-09-15","f":"2026-10-30","a":100},{"c":"P-007","n":"Ajustar el esquema de SharePoint (planta, subproceso y módulo multivalor)","i":"2027-05-03","f":"2027-05-14","a":0},{"c":"P-007","n":"Depurar y cargar los documentos de cada planta","i":"2027-05-17","f":"2027-06-25","a":0},{"c":"P-007","n":"Probar el flujo de aprobación y versiones","i":"2027-06-28","f":"2027-07-09","a":0},{"c":"P-007","n":"Publicación y capacitación a editores y aprobadores","i":"2027-07-12","f":"2027-07-23","a":0},{"c":"P-008","n":"Validar con TI la herramienta permitida y las licencias","i":"2027-10-04","f":"2027-10-15","a":0},{"c":"P-008","n":"Depurar y estructurar los documentos fuente","i":"2027-10-18","f":"2027-11-05","a":0},{"c":"P-008","n":"Configurar el agente sobre la biblioteca documental","i":"2027-11-08","f":"2027-11-26","a":0},{"c":"P-008","n":"Piloto con un área","i":"2027-11-29","f":"2027-12-10","a":0},{"c":"P-008","n":"Ajustes y decisión de despliegue","i":"2027-12-13","f":"2027-12-17","a":0},{"c":"P-009","n":"Inventariar los indicadores actuales por canal","i":"2027-01-18","f":"2027-01-29","a":0},{"c":"P-009","n":"Clasificar los indicadores en Care, Customer, Capacity y Cost","i":"2027-02-01","f":"2027-02-12","a":0},{"c":"P-009","n":"Ficha por indicador: definición, fórmula, fuente, frecuencia y responsable","i":"2027-02-15","f":"2027-03-05","a":0},{"c":"P-009","n":"Validar la matriz 4C con los líderes de canal","i":"2027-03-08","f":"2027-03-19","a":0},{"c":"P-010","n":"Mapear la ubicación actual de los archivos fuente","i":"2027-03-01","f":"2027-03-12","a":0},{"c":"P-010","n":"Definir la estructura estándar de carpetas en SharePoint","i":"2027-03-15","f":"2027-03-19","a":0},{"c":"P-010","n":"Mover archivos y actualizar las conexiones de los reportes","i":"2027-03-22","f":"2027-04-09","a":0},{"c":"P-010","n":"Verificar la actualización programada de todos los reportes","i":"2027-04-12","f":"2027-04-16","a":0},{"c":"P-011","n":"Levantar las fuentes de agua, gas, vapor y energía","i":"2027-04-05","f":"2027-04-16","a":0},{"c":"P-011","n":"Homologar unidades, periodicidad y factores de conversión","i":"2027-04-19","f":"2027-04-30","a":0},{"c":"P-011","n":"Diseñar la tabla única de consumos y producción por canal","i":"2027-05-03","f":"2027-05-14","a":0},{"c":"P-011","n":"Construir la carga automática (Power Query / dataflow)","i":"2027-05-17","f":"2027-06-04","a":0},{"c":"P-011","n":"Validar con Utilities y Producción","i":"2027-06-07","f":"2027-06-11","a":0},{"c":"P-012","n":"Extraer los maestros actuales de productos, canales y centros de costo","i":"2027-05-03","f":"2027-05-14","a":0},{"c":"P-012","n":"Depurar duplicados y homologar códigos","i":"2027-05-17","f":"2027-06-04","a":0},{"c":"P-012","n":"Construir la tabla de correspondencia producto – canal – centro de costo","i":"2027-06-07","f":"2027-06-18","a":0},{"c":"P-012","n":"Validar con Costos / Finanzas","i":"2027-06-21","f":"2027-06-25","a":0},{"c":"P-013","n":"Diseñar el modelo (esquema estrella y dimensiones compartidas)","i":"2027-06-21","f":"2027-07-02","a":0},{"c":"P-013","n":"Dataflows de consumos y producción","i":"2027-07-06","f":"2027-07-23","a":0},{"c":"P-013","n":"Dataflows de maestros e indicadores 4C","i":"2027-07-26","f":"2027-08-13","a":0},{"c":"P-013","n":"Modelo semántico compartido y medidas base","i":"2027-08-16","f":"2027-09-03","a":0},{"c":"P-013","n":"Pruebas de actualización y permisos","i":"2027-09-06","f":"2027-09-10","a":0},{"c":"P-014","n":"Maqueta del dashboard y validación con jefatura","i":"2027-08-02","f":"2027-08-13","a":0},{"c":"P-014","n":"Vistas de Seguridad y Calidad","i":"2027-08-16","f":"2027-09-10","a":0},{"c":"P-014","n":"Vistas de Manufactura y Costos","i":"2027-09-13","f":"2027-10-08","a":0},{"c":"P-014","n":"Vistas de Mantenimiento y RH","i":"2027-10-11","f":"2027-10-29","a":0},{"c":"P-014","n":"Pruebas y ajustes con usuarios","i":"2027-11-01","f":"2027-11-12","a":0},{"c":"P-014","n":"Lanzamiento en la revisión de resultados","i":"2027-11-15","f":"2027-11-26","a":0},{"c":"P-015","n":"Inventariar los reportes e indicadores actuales de EHS","i":"2027-07-06","f":"2027-07-16","a":0},{"c":"P-015","n":"Definir con EHS los indicadores y formatos de captura estándar","i":"2027-07-19","f":"2027-07-30","a":0},{"c":"P-015","n":"Rediseñar los dashboards con el estándar","i":"2027-08-02","f":"2027-08-20","a":0},{"c":"P-015","n":"Validación y publicación","i":"2027-08-23","f":"2027-08-27","a":0},{"c":"P-016","n":"Dashboard Savings Ideas para gerencia","i":"2026-11-02","f":"2026-12-11","a":100},{"c":"P-016","n":"Tabla única de portafolio en DB Workshop","i":"2026-12-01","f":"2026-12-14","a":100},{"c":"P-016","n":"Integrar el Gestor de Ideas (Forms) al registro único","i":"2027-01-11","f":"2027-01-29","a":0},{"c":"P-016","n":"Flujo de control y seguimiento: estados, responsables y alertas","i":"2027-02-01","f":"2027-02-26","a":0},{"c":"P-016","n":"Socializar con gerencia y áreas","i":"2027-03-01","f":"2027-03-12","a":0},{"c":"P-016","n":"Seguimiento mensual estable","i":"2027-03-15","f":"2027-03-31","a":0}]};
+function buildSeed(){
+  const ids={}, items=[], tasks=[];
+  SEED.P.forEach((p,i)=>{ const id=newId(); ids[p.c]=id;
+    items.push({_id:id,codigo:p.c,nombre:p.n,tipo:p.t,frente:p.f,prioridad:p.p,estado:p.e,peso:p.w,entregable:p.d,comentarios:p.m,responsable:RESP,orden:i+1}); });
+  SEED.T.forEach((t,i)=>tasks.push({_id:newId(),proyecto:ids[t.c],nombre:t.n,inicio:t.i,fin:t.f,avance:t.a,notas:"",orden:i+1}));
+  return {items,tasks};
+}
+
+/* ---------- Utilidades ---------- */
+function newId(){ return "i"+Date.now().toString(36)+Math.random().toString(36).slice(2,9); }
+const $ = s => document.querySelector(s);
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dayNum = iso => { if(!iso) return null; const [y,m,d]=String(iso).split("-").map(Number); if(!y||!m||!d) return null; return Date.UTC(y,m-1,d)/864e5; };
+const isoOf = n => { const d=new Date(n*864e5); return d.toISOString().slice(0,10); };
+const todayIso = () => { const t=new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`; };
+const fmtDate = iso => { if(!iso) return ""; const [y,m,d]=iso.split("-"); return `${+d} ${MESES[+m-1]} ${y.slice(2)}`; };
+const pct = (v,dec=0) => v==null||isNaN(v) ? "–" : (v*100).toFixed(dec)+" %";
+const monthEnd = (y,m) => Date.UTC(y,m+1,0)/864e5;
+const pesoOf = it => Number(it.peso)||1;
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("on"),2200); }
+function ask(msg,okText="Aceptar"){ return new Promise(res=>{ const ov=document.createElement("div"); ov.className="ov";
+  ov.innerHTML=`<div class="md" style="max-width:420px"><p style="margin:0 0 16px">${esc(msg)}</p><div class="acts" style="justify-content:flex-end"><button class="ghost" data-n>Cancelar</button><button class="primary" data-y>${esc(okText)}</button></div></div>`;
+  document.body.appendChild(ov); const done=v=>{ov.remove();res(v);};
+  ov.addEventListener("click",e=>{ if(e.target===ov||e.target.hasAttribute("data-n")) done(false); else if(e.target.hasAttribute("data-y")) done(true); }); }); }
+
+/* ---------- Estado ---------- */
+const state = { items:[], tasks:[], cortes:{}, view:"todo", q:"", fFrente:"", fEstado:"", tProj:"", tq:"", showDone:false,
+  expanded:new Set(), year:2027, ready:false, pending:false, user:null, local:true };
+let store = null;
+
+/* ---------- Cálculos (misma lógica del Excel) ---------- */
+function taskState(t){
+  const av=Number(t.avance)||0, today=dayNum(todayIso()), a=dayNum(t.inicio), b=dayNum(t.fin);
+  if(av>=100) return "done";
+  if(b!=null && b<today) return "late";
+  if(av>0) return "run";
+  if(a!=null && a<=today) return "due";
+  return "pend";
+}
+let STATS = {};
+function computeStats(){
+  STATS={};
+  for(const it of state.items) STATS[it._id]={inicio:null,fin:null,dias:0,sum:0,n:0,done:0,late:0};
+  for(const t of state.tasks){ const s=STATS[t.proyecto]; if(!s) continue;
+    const a=dayNum(t.inicio), b=dayNum(t.fin); s.n++; if((Number(t.avance)||0)>=100) s.done++; if(taskState(t)==="late") s.late++;
+    if(a!=null&&b!=null&&b>=a){ const d=b-a+1; s.dias+=d; s.sum+=d*(Math.max(0,Math.min(100,Number(t.avance)||0))/100);
+      s.inicio = s.inicio==null?a:Math.min(s.inicio,a); s.fin = s.fin==null?b:Math.max(s.fin,b); } }
+  for(const id in STATS){ const s=STATS[id]; s.avance = s.dias? s.sum/s.dias : 0; s.inicioIso=s.inicio!=null?isoOf(s.inicio):""; s.finIso=s.fin!=null?isoOf(s.fin):""; }
+}
+const st = it => STATS[it._id] || {avance:0,n:0,done:0,late:0,inicio:null,fin:null,inicioIso:"",finIso:""};
+const hasDates = it => st(it).inicio!=null;
+function planItems(){ return state.items.filter(it=>it.estado!=="Cancelado" && hasDates(it)); }
+function planAt(day){ let num=0,den=0; for(const it of planItems()){ const s=st(it), w=pesoOf(it); num+=Math.max(0,Math.min(1,(day-s.inicio+1)/(s.fin-s.inicio+1)))*w; den+=w; } return den?num/den:null; }
+function realNow(){ let num=0,den=0; for(const it of planItems()){ const w=pesoOf(it); num+=st(it).avance*w; den+=w; } return den?num/den:null; }
+
+/* ---------- Almacenamiento local ---------- */
+function localStore(){
+  const KEY="roadmap_gestor_v2"; let subs=[];
+  const empty = () => ({iniciativas:{},tareas:{},cortes:{}});
+  const read = () => { try{ return JSON.parse(localStorage.getItem(KEY))||empty(); }catch(e){ return empty(); } };
+  let mem = read();
+  const write = () => { try{ localStorage.setItem(KEY,JSON.stringify(mem)); }catch(e){} emit(); };
+  const emit = () => { state.items=Object.values(mem.iniciativas); state.tasks=Object.values(mem.tareas); state.cortes=mem.cortes||{}; state.ready=true; subs.forEach(f=>f()); };
+  return {
+    subscribe(f){ subs.push(f); emit(); },
+    save(col,obj){ mem[col][obj._id]={...obj,actualizado:Date.now()}; write(); },
+    remove(col,id){ delete mem[col][id]; write(); },
+    saveCorte(k,v){ if(v==null) delete mem.cortes[k]; else mem.cortes[k]=v; write(); },
+    bulk(ops){ ops.forEach(o=>{ if(o.del) delete mem[o.col][o.id]; else mem[o.col][o.obj._id]=o.obj; }); write(); },
+    replaceAll(d){ mem={iniciativas:Object.fromEntries(d.items.map(i=>[i._id,i])),tareas:Object.fromEntries(d.tasks.map(t=>[t._id,t])),cortes:d.cortes||{}}; write(); }
+  };
+}
+
+/* ---------- Almacenamiento en Firestore ---------- */
+function firestoreStore(fs,db,uid){
+  const col = n => fs.collection(db,"users",uid,n);
+  const fail = e => { console.error(e); toast("No se pudo guardar: "+(e.code||e.message)); };
+  const got={iniciativas:false,tareas:false,cortes:false}, pend={iniciativas:false,tareas:false,cortes:false};
+  const strip = o => { const {_id,...d}=o; return d; };
+  async function commitOps(ops){ for(let i=0;i<ops.length;i+=400){ const b=fs.writeBatch(db);
+      ops.slice(i,i+400).forEach(o=>{ if(o.del) b.delete(fs.doc(col(o.col),o.id)); else b.set(fs.doc(col(o.col),o.obj._id),strip(o.obj)); });
+      await b.commit().catch(fail); } }
+  return {
+    subscribe(f){
+      const on=(name,apply)=>fs.onSnapshot(col(name),{includeMetadataChanges:true},snap=>{ apply(snap); pend[name]=snap.metadata.hasPendingWrites; got[name]=true;
+          state.pending=Object.values(pend).some(Boolean); state.ready=Object.values(got).every(Boolean); f(); },
+        e=>{ console.error(e); toast("Error de lectura: "+e.code); });
+      on("iniciativas",s=>state.items=s.docs.map(d=>({...d.data(),_id:d.id})));
+      on("tareas",s=>state.tasks=s.docs.map(d=>({...d.data(),_id:d.id})));
+      on("cortes",s=>state.cortes=Object.fromEntries(s.docs.map(d=>[d.id,d.data().real])));
+    },
+    save(c,obj){ const d=strip(obj); d.actualizado=Date.now(); fs.setDoc(fs.doc(col(c),obj._id),d).catch(fail); },
+    remove(c,id){ fs.deleteDoc(fs.doc(col(c),id)).catch(fail); },
+    saveCorte(k,v){ (v==null?fs.deleteDoc(fs.doc(col("cortes"),k)):fs.setDoc(fs.doc(col("cortes"),k),{real:v})).catch(fail); },
+    bulk(ops){ commitOps(ops); },
+    async replaceAll(d){
+      const ops=[...state.items.map(i=>({col:"iniciativas",id:i._id,del:true})),...state.tasks.map(t=>({col:"tareas",id:t._id,del:true})),
+        ...d.items.map(o=>({col:"iniciativas",obj:o})),...d.tasks.map(o=>({col:"tareas",obj:o}))];
+      await commitOps(ops);
+      const b=fs.writeBatch(db); Object.keys(state.cortes).forEach(k=>b.delete(fs.doc(col("cortes"),k)));
+      Object.entries(d.cortes||{}).forEach(([k,v])=>b.set(fs.doc(col("cortes"),k),{real:v})); await b.commit().catch(fail);
+    }
+  };
+}
+
+/* ---------- Arranque ---------- */
+const configured = !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+let fb = null;
+async function boot(){
+  if(!configured){ state.local=true; store=localStore(); store.subscribe(render); return; }
+  state.local=false;
+  try{
+    const base=`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/`;
+    const [appM,authM,fs]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js"),import(base+"firebase-firestore.js")]);
+    const app=appM.initializeApp(FIREBASE_CONFIG);
+    const auth=authM.getAuth(app);
+    let db; try{ db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})}); }catch(e){ db=fs.getFirestore(app); }
+    fb={authM,auth};
+    authM.getRedirectResult(auth).catch(e=>console.warn(e));
+    authM.onAuthStateChanged(auth,user=>{
+      state.user=user;
+      if(!user){ renderLogin(); return; }
+      $("#userName").textContent=user.displayName||user.email;
+      $("#btnOut").classList.remove("hidden");
+      store=firestoreStore(fs,db,user.uid); store.subscribe(render);
+    });
+    try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js"); }catch(e){}
+  }catch(e){
+    console.error(e);
+    $("#main").innerHTML=`<div class="login"><h2>No se pudo conectar</h2><p>Revisa tu conexión o la configuración de Firebase.</p></div>`;
+  }
+}
+function renderLogin(){
+  $("#tabs").classList.add("hidden"); $("#btnOut").classList.add("hidden"); $("#userName").textContent="";
+  $("#main").innerHTML=`<div class="login">
+    <div class="logo" style="margin:0 auto;width:48px;height:48px;border-radius:12px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 20c6 0 6-16 18-16"/></svg></div>
+    <h2>Roadmap y Curva S</h2><p>Ingresa con tu cuenta de Google para ver y editar tus proyectos desde cualquier dispositivo.</p>
+    <button class="primary" id="btnIn">Ingresar con Google</button></div>`;
+  $("#btnIn").onclick=async()=>{
+    const p=new fb.authM.GoogleAuthProvider();
+    try{ await fb.authM.signInWithPopup(fb.auth,p); }
+    catch(e){ if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/cancelled-popup-request"].includes(e.code)) fb.authM.signInWithRedirect(fb.auth,p); else toast("No se pudo ingresar: "+e.code); }
+  };
+}
+$("#btnOut").onclick=()=>{ if(fb) fb.authM.signOut(fb.auth).then(()=>location.reload()); };
+
+/* ---------- Navegación ---------- */
+const VIEWS=["todo","portafolio","roadmap","curva"];
+function fromHash(){ const h=location.hash.slice(1); if(VIEWS.includes(h)) state.view=h; }
+fromHash();
+addEventListener("hashchange",()=>{ fromHash(); if(state.ready) render(); });
+$("#tabs").addEventListener("click",e=>{ const b=e.target.closest(".tab"); if(!b) return; state.view=b.dataset.view; try{ history.replaceState(null,"","#"+state.view); }catch(_){}; render(); window.scrollTo(0,0); });
+addEventListener("online",updateSync); addEventListener("offline",updateSync);
+let wasNar=innerWidth<760; addEventListener("resize",()=>{ const n=innerWidth<760; if(n!==wasNar){ wasNar=n; if(state.ready) render(); } });
+function updateSync(){ const s=$("#sync"); s.className="sync"+(!navigator.onLine?" off":state.pending?" pending":"");
+  s.title=!navigator.onLine?"Sin conexión: los cambios se suben al reconectar":state.pending?"Subiendo cambios…":(state.local?"Modo local":"Sincronizado"); }
+
+/* ---------- Render ---------- */
+function render(){
+  updateSync(); computeStats();
+  $("#tabs").classList.remove("hidden");
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.view===state.view));
+  $("#hYear").textContent=state.year;
+  if(!state.ready){ $("#main").innerHTML=`<div class="empty">Cargando datos…</div>`; return; }
+  const banner = state.local ? `<div class="banner"><b>Modo local.</b> Los datos se guardan solo en este navegador. Para sincronizar celular y PC, pega la configuración de Firebase en <code>index.html</code>.</div>` : "";
+  let html;
+  if(!state.items.length){
+    html=`<div class="empty"><div style="font-weight:600;color:var(--ink)">Aún no hay proyectos</div><div>Carga los 16 proyectos y 78 tareas del Excel, o crea uno nuevo.</div>
+      <button class="primary" data-act="seed">Cargar datos del Excel</button> <button class="ghost" data-act="newp" style="margin-top:12px">Crear proyecto</button></div>`;
+  } else html = state.view==="portafolio"?viewPortafolio():state.view==="roadmap"?viewRoadmap():state.view==="curva"?viewCurva():viewTodo();
+  const sx=scrollX, sy=scrollY; $("#main").innerHTML=banner+html; scrollTo(sx,sy);
+}
+function sorted(list){ return [...list].sort((a,b)=>(a.orden??999)-(b.orden??999)||String(a.codigo).localeCompare(b.codigo)); }
+function frentes(){ return [...new Set(state.items.map(i=>i.frente||"Sin frente"))]; }
+const projById = id => state.items.find(i=>i._id===id);
+function sortTasks(list){ return [...list].sort((a,b)=>(a.fin||"9").localeCompare(b.fin||"9")||(a.inicio||"9").localeCompare(b.inicio||"9")||(a.orden??0)-(b.orden??0)); }
+
+/* ---------- Vista: To-Do ---------- */
+function taskRow(t,showProj=true){
+  const s=taskState(t), [lbl,cls]=TSTATE[s], av=Math.max(0,Math.min(100,Number(t.avance)||0)), p=projById(t.proyecto);
+  return `<div class="task ${s==="done"?"done":""}">
+    <button class="chk ${s==="done"?"on":av>0?"half":""}" data-toggle="${t._id}" aria-label="${s==="done"?"Marcar pendiente":"Marcar hecha"}">${s==="done"?`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>`:""}</button>
+    <div class="body" data-task="${t._id}"><div class="tn">${esc(t.nombre)}</div>
+      <div class="tm">${showProj&&p?`<span><b>${esc(p.codigo)}</b> ${esc(p.nombre.length>60?p.nombre.slice(0,58)+"…":p.nombre)}</span>`:""}<span>${t.inicio?fmtDate(t.inicio)+" → "+fmtDate(t.fin):"Sin fechas"}</span><span class="tag ${cls}">${lbl}</span></div></div>
+    <span class="tav">${av}%</span></div>`;
+}
+function viewTodo(){
+  const q=state.tq.toLowerCase();
+  let list=state.tasks.filter(t=>projById(t.proyecto)&&projById(t.proyecto).estado!=="Cancelado"&&(!state.tProj||t.proyecto===state.tProj)
+     &&(!q||(t.nombre+" "+(projById(t.proyecto)?.nombre||"")+" "+(projById(t.proyecto)?.codigo||"")).toLowerCase().includes(q)));
+  const by={late:[],run:[],due:[],pend:[],done:[]}; sortTasks(list).forEach(t=>by[taskState(t)].push(t));
+  const today=dayNum(todayIso()), in14=today+14;
+  const soon=by.pend.filter(t=>dayNum(t.inicio)<=in14), later=by.pend.filter(t=>!(dayNum(t.inicio)<=in14));
+  const n=state.tasks.length, d=state.tasks.filter(t=>(Number(t.avance)||0)>=100).length;
+  const kp=`<div class="kpis">
+    <div class="kpi"><div class="lb">Vencidas</div><div class="vl ${by.late.length?"neg":""}">${by.late.length}</div><div class="sub">fin ya pasó y no están hechas</div></div>
+    <div class="kpi"><div class="lb">Para hacer ahora</div><div class="vl">${by.run.length+by.due.length}</div><div class="sub">en curso o en su ventana</div></div>
+    <div class="kpi"><div class="lb">Próximas 2 semanas</div><div class="vl">${soon.length}</div><div class="sub">empiezan pronto</div></div>
+    <div class="kpi"><div class="lb">Hechas</div><div class="vl">${d}<span style="font-size:15px;color:var(--muted)"> / ${n}</span></div><div class="sub">${pct(n?d/n:0)} de las tareas</div></div></div>`;
+  const tools=`<div class="tools"><input type="search" id="tq" placeholder="Buscar tarea o proyecto…" value="${esc(state.tq)}">
+    <select id="tProj"><option value="">Todos los proyectos</option>${sorted(state.items).map(p=>`<option value="${p._id}" ${p._id===state.tProj?"selected":""}>${esc(p.codigo)} · ${esc(p.nombre.slice(0,48))}</option>`).join("")}</select>
+    <label><input type="checkbox" id="showDone" ${state.showDone?"checked":""}> Ver hechas</label>
+    <button class="primary" data-act="newt">+ Tarea</button></div>`;
+  const sec=(title,arr)=>arr.length?`<section class="group"><h2>${title} <span class="cnt">${arr.length}</span></h2><div class="tasks">${arr.map(t=>taskRow(t)).join("")}</div></section>`:"";
+  const byMonth={}; later.forEach(t=>{ const k=t.inicio?t.inicio.slice(0,7):"Sin fechas"; (byMonth[k]??=[]).push(t); });
+  const laterHtml=Object.keys(byMonth).sort().map(k=>sec(k==="Sin fechas"?k:`${MESES_L[+k.slice(5)-1]} ${k.slice(0,4)}`,byMonth[k])).join("");
+  const body=sec("Vencidas",by.late)+sec("Para hacer ahora",[...by.run,...by.due])+sec("Próximas 2 semanas",soon)+laterHtml+(state.showDone?sec("Hechas",by.done.reverse()):"");
+  return kp+tools+(body||`<div class="empty">No hay tareas con estos filtros.</div>`);
+}
+
+/* ---------- Vista: Portafolio ---------- */
+function kpis(){
+  const all=state.items.filter(i=>i.estado!=="Cancelado");
+  const curso=all.filter(i=>i.estado==="En curso").length, ok=all.filter(i=>i.estado==="Completado").length;
+  const r=realNow(), p=planAt(dayNum(todayIso())), dv=(r!=null&&p!=null)?r-p:null;
+  return `<div class="kpis">
+    <div class="kpi"><div class="lb">Proyectos activos</div><div class="vl">${all.length}</div><div class="sub">${ok} completados</div></div>
+    <div class="kpi"><div class="lb">En curso</div><div class="vl">${curso}</div><div class="sub">${state.tasks.length} tareas en total</div></div>
+    <div class="kpi"><div class="lb">Avance real</div><div class="vl">${pct(r)}</div><div class="sub">ponderado por peso</div></div>
+    <div class="kpi"><div class="lb">Plan a hoy</div><div class="vl">${pct(p)}</div><div class="sub ${dv==null?"":dv>=0?"pos":"neg"}">${dv==null?"agrega tareas con fechas":(dv>=0?"+":"")+(dv*100).toFixed(1)+" pts vs plan"}</div></div></div>`;
+}
+function viewPortafolio(){
+  const q=state.q.toLowerCase();
+  const list=sorted(state.items).filter(i=>(!state.fFrente||(i.frente||"Sin frente")===state.fFrente)&&(!state.fEstado||i.estado===state.fEstado)
+     &&(!q||[i.codigo,i.nombre,i.entregable,i.comentarios,i.tipo].join(" ").toLowerCase().includes(q)));
+  const groups={}; list.forEach(i=>{(groups[i.frente||"Sin frente"]??=[]).push(i);});
+  const tools=`<div class="tools"><input type="search" id="q" placeholder="Buscar proyecto…" value="${esc(state.q)}">
+    <select id="fFrente"><option value="">Todos los frentes</option>${frentes().map(f=>`<option ${f===state.fFrente?"selected":""}>${esc(f)}</option>`).join("")}</select>
+    <select id="fEstado"><option value="">Todos los estados</option>${ESTADOS.map(e=>`<option ${e===state.fEstado?"selected":""}>${e}</option>`).join("")}</select>
+    <button class="primary" data-act="newp">+ Proyecto</button></div>`;
+  const body=Object.keys(groups).length?Object.entries(groups).map(([f,its])=>`<section class="group"><h2>${esc(f)} <span class="cnt">${its.length}</span></h2><div class="list">${its.map(card).join("")}</div></section>`).join(""):`<div class="empty">Ningún proyecto coincide con los filtros.</div>`;
+  const foot=`<div class="foot"><button class="ghost" data-act="csv">Exportar CSV</button><button class="ghost" data-act="backup">Descargar respaldo</button><button class="ghost" data-act="restore">Restaurar respaldo</button></div>`;
+  return kpis()+tools+body+foot;
+}
+function card(i){
+  const s=st(i), av=Math.round(s.avance*100);
+  const fechas=s.inicio!=null?`${fmtDate(s.inicioIso)} → ${fmtDate(s.finIso)}`:`<i>Sin tareas con fechas</i>`;
+  return `<button class="item" data-edit="${i._id}">
+    <div class="top"><span class="code">${esc(i.codigo)}</span><span class="pill"><span class="dot" style="background:${ESTADO_COLOR[i.estado]||"var(--e-def)"}"></span>${esc(i.estado)}</span></div>
+    <div class="nm">${esc(i.nombre)}</div>
+    <div class="meta"><span class="chip">${esc(i.tipo)}</span><span class="chip">${esc(i.prioridad)}</span><span class="chip">${s.done}/${s.n} tareas</span>${s.late?`<span class="tag tg-late">${s.late} vencida${s.late>1?"s":""}</span>`:""}<span>${fechas}</span></div>
+    <div class="prog"><div class="track"><div class="fill" style="width:${av}%"></div></div><span>${av}%</span></div></button>`;
+}
+
+/* ---------- Vista: Roadmap ---------- */
+function yearSel(){ const ys=new Set([state.year,new Date().getFullYear()]); state.tasks.forEach(t=>{ if(t.inicio) ys.add(+t.inicio.slice(0,4)); if(t.fin) ys.add(+t.fin.slice(0,4)); });
+  return `<select id="year" class="ghost">${[...ys].filter(Boolean).sort().map(y=>`<option ${y===state.year?"selected":""}>${y}</option>`).join("")}</select>`; }
+function legend(){ return `<div class="legend">${ESTADOS.map(e=>`<span class="pill" style="font-weight:500"><span class="dot" style="background:${ESTADO_COLOR[e]}"></span>${e}</span>`).join("")}</div>`; }
+function barHtml(a,b,av,color,y0,y1,title,attr){
+  const len=y1-y0; if(a==null) return `<span class="g-nodate">Sin fechas</span>`;
+  const e=b+1; if(!(e>y0&&a<y1)) return `<span class="g-nodate">Fuera del año</span>`;
+  const l=(Math.max(a,y0)-y0)/len*100, w=(Math.min(e,y1)-Math.max(a,y0))/len*100;
+  return `<div class="g-barbox" ${attr} style="left:${l}%;width:${w}%" title="${esc(title)}"><div class="g-bar" style="background:${color}"></div><div class="g-done" style="width:${av}%;background:${color}"></div>${w>(innerWidth<760?12:6)&&!attr.includes("data-task")?`<span class="g-lbl">${av}%</span>`:""}</div>`;
+}
+function viewRoadmap(){
+  const y=state.year, y0=Date.UTC(y,0,1)/864e5, y1=Date.UTC(y+1,0,1)/864e5;
+  const t=dayNum(todayIso()), tl=(t>=y0&&t<y1)?`<div class="today" style="left:${(t-y0)/(y1-y0)*100}%"></div>`:"";
+  const groups={}; sorted(state.items).forEach(i=>{(groups[i.frente||"Sin frente"]??=[]).push(i);});
+  let rows="";
+  for(const [f,its] of Object.entries(groups)){
+    rows+=`<div class="g-sec">${esc(f)}</div>`;
+    for(const i of its){
+      const s=st(i), av=Math.round(s.avance*100), c=ESTADO_COLOR[i.estado]||"var(--e-def)", open=state.expanded.has(i._id);
+      rows+=`<div class="g-cell g-name" data-exp="${i._id}"><span class="chev ${open?"open":""}">▶</span><span class="dot" style="background:${c}"></span><span class="t"><b>${esc(i.codigo)}</b> ${esc(i.nombre)}</span></div>
+        <div class="g-cell g-line">${barHtml(s.inicio,s.fin,av,c,y0,y1,`${i.codigo} · ${fmtDate(s.inicioIso)} → ${fmtDate(s.finIso)} · ${av}%`,`data-edit="${i._id}"`)}${tl}</div>`;
+      if(open) for(const tk of sortTasks(state.tasks.filter(x=>x.proyecto===i._id))){
+        const ts=taskState(tk), col={done:"var(--t-done)",late:"var(--t-late)",run:"var(--t-run)",due:"var(--t-due)",pend:"var(--t-pend)"}[ts], tav=Math.max(0,Math.min(100,Number(tk.avance)||0));
+        rows+=`<div class="g-cell g-name sub" data-task="${tk._id}"><span class="t">${esc(tk.nombre)}</span></div>
+          <div class="g-cell g-line sub">${barHtml(dayNum(tk.inicio),dayNum(tk.fin),tav,col,y0,y1,`${tk.nombre} · ${fmtDate(tk.inicio)} → ${fmtDate(tk.fin)} · ${tav}%`,`data-task="${tk._id}"`)}${tl}</div>`;
+      }
+    }
+  }
+  return `<div class="panel"><div class="ph"><h3>Roadmap ${y}</h3><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${legend()}${yearSel()}<button class="ghost" data-act="expall">${state.expanded.size?"Contraer todo":"Ver tareas"}</button></div></div>
+    <div class="gantt"><div class="g-cell g-name g-head-name" style="font-size:11px;color:var(--muted);font-weight:700;cursor:default">PROYECTO</div>
+      <div class="g-cell g-months">${MESES.map(m=>`<div><span class="ml">${m}</span><span class="ms">${m[0]}</span></div>`).join("")}</div>${rows}</div>
+    <div style="color:var(--muted);font-size:12px;margin-top:8px">Toca un proyecto para ver sus tareas. La parte sólida de cada barra es el avance; la línea roja es hoy.</div></div>`;
+}
+
+/* ---------- Vista: Curva S ---------- */
+function curvaData(){
+  const y=state.year, today=dayNum(todayIso());
+  return MESES_L.map((m,k)=>{ const key=`${y}-${String(k+1).padStart(2,"0")}`, plan=planAt(monthEnd(y,k)), real=state.cortes[key];
+    const cur=today>=Date.UTC(y,k,1)/864e5&&today<=monthEnd(y,k);
+    return {m,k,key,plan,real:real==null?null:Number(real),dev:(real==null||plan==null)?null:real-plan,cur}; });
+}
+function chartSvg(d){
+  const nar=innerWidth<760, W=nar?400:720,H=nar?290:320,L=nar?36:44,R=nar?8:16,T=40,B=34,LG=nar?120:150, w=W-L-R, h=H-T-B;
+  const x=k=>L+(k+.5)*w/12, yv=v=>T+h-(v*h); let g="";
+  for(const v of [0,.25,.5,.75,1]) g+=`<line x1="${L}" x2="${W-R}" y1="${yv(v)}" y2="${yv(v)}" stroke="#E3E8E2"/><text x="${L-8}" y="${yv(v)+4}" font-size="11" fill="#6B7670" text-anchor="end">${v*100}%</text>`;
+  d.forEach(p=>g+=`<text x="${x(p.k)}" y="${H-12}" font-size="11" fill="${p.cur?"#1F2A24":"#6B7670"}" font-weight="${p.cur?700:400}" text-anchor="middle">${MESES[p.k]}</text>`);
+  const plan=d.filter(p=>p.plan!=null);
+  if(plan.length) g+=`<path d="${plan.map((p,i)=>(i?"L":"M")+x(p.k)+" "+yv(p.plan)).join(" ")}" fill="none" stroke="#9DB79A" stroke-width="2.5" stroke-dasharray="6 5"/>`;
+  const real=d.filter(p=>p.real!=null);
+  if(real.length){ g+=`<path d="${real.map((p,i)=>(i?"L":"M")+x(p.k)+" "+yv(p.real)).join(" ")}" fill="none" stroke="#4E8F2F" stroke-width="3"/>`;
+    real.forEach(p=>g+=`<circle cx="${x(p.k)}" cy="${yv(p.real)}" r="4" fill="#fff" stroke="#4E8F2F" stroke-width="2.5"/>`);
+    const l=real[real.length-1]; g+=`<text x="${x(l.k)}" y="${yv(l.real)-10}" font-size="12" font-weight="700" fill="#4E8F2F" text-anchor="middle">${(l.real*100).toFixed(0)}%</text>`; }
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva S plan vs real">${g}
+    <g font-size="12" fill="#1F2A24"><line x1="${L}" x2="${L+24}" y1="12" y2="12" stroke="#9DB79A" stroke-width="2.5" stroke-dasharray="6 5"/><text x="${L+30}" y="16">Plan acumulado</text>
+    <line x1="${L+LG}" x2="${L+LG+24}" y1="12" y2="12" stroke="#4E8F2F" stroke-width="3"/><text x="${L+LG+30}" y="16">Real acumulado</text></g></svg>`;
+}
+function viewCurva(){
+  const d=curvaData(), y=state.year, lastReal=[...d].reverse().find(p=>p.real!=null), r=realNow(), curM=d.find(p=>p.cur), nPlan=planItems().length;
+  const head=`<div class="kpis">
+    <div class="kpi"><div class="lb">Plan a fin de mes</div><div class="vl">${pct(curM?curM.plan:null)}</div><div class="sub">${curM?MESES_L[curM.k]:"mes actual fuera de "+y}</div></div>
+    <div class="kpi"><div class="lb">Último corte real</div><div class="vl">${pct(lastReal?.real)}</div><div class="sub">${lastReal?MESES_L[lastReal.k]:"sin cortes"}</div></div>
+    <div class="kpi"><div class="lb">Desviación</div><div class="vl ${lastReal?.dev==null?"":lastReal.dev>=0?"pos":"neg"}">${lastReal?.dev==null?"–":(lastReal.dev>=0?"+":"")+(lastReal.dev*100).toFixed(1)+" pts"}</div><div class="sub">real − plan del corte</div></div>
+    <div class="kpi"><div class="lb">Avance real hoy</div><div class="vl">${pct(r)}</div><div class="sub">${nPlan} proyectos con fechas</div></div></div>`;
+  const rows=d.map(p=>`<tr class="${p.cur?"cur":""}"><td><span class="ml">${p.m}</span><span class="ms">${MESES[p.k]}</span></td><td>${pct(p.plan,1)}</td>
+     <td><input data-corte="${p.key}" inputmode="decimal" value="${p.real==null?"":(p.real*100).toFixed(1)}" placeholder="–" aria-label="Real ${p.m}"></td>
+     <td class="${p.dev==null?"":p.dev>=0?"pos":"neg"}">${p.dev==null?"–":(p.dev>=0?"+":"")+(p.dev*100).toFixed(1)}</td>
+     <td class="hm">${p.real==null?`<span class="badge b-pend">Pendiente</span>`:p.dev>=0?`<span class="badge b-ok">En línea</span>`:`<span class="badge b-bad">Rezago</span>`}</td></tr>`).join("");
+  return head+`<div class="row2">
+    <div class="panel"><div class="ph"><h3>Curva S ${y}</h3>${yearSel()}</div>${chartSvg(d)}</div>
+    <div class="panel"><div class="ph"><h3>Cortes mensuales</h3></div>
+      <table class="tb"><thead><tr><th>Mes</th><th>Plan</th><th>Real %</th><th>Desv.</th><th class="hm">Estado</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="cut">Guardar el avance real de hoy (${pct(r,1)}) en <select id="cutMonth">${MESES_L.map((m,k)=>`<option value="${k}" ${k===(curM?curM.k:0)?"selected":""}>${m}</option>`).join("")}</select><button class="primary" data-act="cut">Guardar corte</button></div>
+      <div style="color:var(--muted);font-size:12px;margin-top:8px">El plan reparte cada proyecto entre su primera y su última tarea, ponderado por peso. Los cancelados no cuentan.</div></div></div>`;
+}
+
+/* ---------- Formularios ---------- */
+const opt=(arr,v)=>arr.map(o=>`<option ${o===v?"selected":""}>${esc(o)}</option>`).join("");
+function modal(html){ const ov=document.createElement("div"); ov.className="ov"; ov.innerHTML=html; document.body.appendChild(ov);
+  ov.addEventListener("click",e=>{ if(e.target===ov||e.target.closest("[data-close]")) ov.remove(); }); return ov; }
+function nextCode(){ const n=state.items.map(i=>parseInt(String(i.codigo).replace(/\D/g,""))||0); return "P-"+String((n.length?Math.max(...n):0)+1).padStart(3,"0"); }
+
+/* Ajusta el estado del proyecto cuando sus tareas cambian */
+function autoEstado(pid){
+  setTimeout(()=>{ computeStats(); const p=projById(pid); if(!p) return; const s=st(p); let e=p.estado;
+    if(s.n && s.done===s.n && e!=="Completado" && e!=="Cancelado") e="Completado";
+    else if(s.avance>0 && (e==="Por definir"||e==="Planeado"||(e==="Completado"&&s.done<s.n))) e="En curso";
+    if(e!==p.estado){ store.save("iniciativas",{...p,estado:e}); toast(`${p.codigo} pasó a ${e}`); } },0);
+}
+function toggleTask(id){
+  const t=state.tasks.find(x=>x._id===id); if(!t) return;
+  const done=(Number(t.avance)||0)>=100;
+  store.save("tareas",{...t,avance:done?(t.prev??0):100,prev:done?null:(Number(t.avance)||0)});
+  autoEstado(t.proyecto);
+}
+
+function openProject(id){
+  const isNew=!id;
+  const it=isNew?{_id:newId(),codigo:nextCode(),nombre:"",tipo:"Proyecto",frente:state.fFrente||"",prioridad:"Media",responsable:RESP,estado:"Por definir",peso:1,entregable:"",comentarios:"",orden:state.items.length+1}:{...projById(id)};
+  const s=st(it);
+  const tasks=sortTasks(state.tasks.filter(t=>t.proyecto===it._id));
+  const ov=modal(`<form class="md" novalidate>
+    <h3>${isNew?"Nuevo proyecto":esc(it.codigo)+" · Proyecto"}</h3>
+    ${isNew?"":`<div class="sum"><span>Inicio <b>${s.inicio!=null?fmtDate(s.inicioIso):"–"}</b></span><span>Fin <b>${s.fin!=null?fmtDate(s.finIso):"–"}</b></span><span>Avance <b>${Math.round(s.avance*100)}%</b></span><span>Tareas <b>${s.done}/${s.n}</b></span></div>`}
+    <div class="fg" style="margin-top:12px">
+      <div class="f full"><label>Proyecto</label><textarea name="nombre" rows="2">${esc(it.nombre)}</textarea></div>
+      <div class="f"><label>Código</label><input name="codigo" value="${esc(it.codigo)}"></div>
+      <div class="f"><label>Frente</label><input name="frente" list="dlF" value="${esc(it.frente)}"><datalist id="dlF">${frentes().map(f=>`<option value="${esc(f)}">`).join("")}</datalist></div>
+      <div class="f"><label>Estado</label><select name="estado">${opt(ESTADOS,it.estado)}</select></div>
+      <div class="f"><label>Prioridad</label><select name="prioridad">${opt(PRIORIDADES,it.prioridad)}</select></div>
+      <div class="f"><label>Tipo</label><select name="tipo">${opt(TIPOS,it.tipo)}</select></div>
+      <div class="f"><label>Peso (esfuerzo)</label><select name="peso">${[1,2,3].map(p=>`<option value="${p}" ${p==pesoOf(it)?"selected":""}>${p}</option>`).join("")}</select></div>
+      <div class="f full"><label>Entregable / indicador</label><textarea name="entregable">${esc(it.entregable)}</textarea></div>
+      <div class="f full"><label>Comentarios</label><textarea name="comentarios">${esc(it.comentarios)}</textarea></div>
+    </div>
+    ${isNew?`<div style="color:var(--muted);font-size:12px;margin-top:8px">Después de guardar, agrega sus tareas: las fechas y el avance del proyecto salen de ellas.</div>`:`<h4>Tareas</h4>
+    <div class="mini">${tasks.length?tasks.map(t=>taskRow(t,false)).join(""):`<div style="padding:12px;color:var(--muted)">Sin tareas todavía.</div>`}</div>
+    <div class="addrow"><input id="ntName" placeholder="Nueva tarea…"><input type="date" id="ntA" aria-label="Inicio"><input type="date" id="ntB" aria-label="Fin"><button type="button" class="ghost" data-addtask>Agregar</button></div>`}
+    <div class="err" id="ferr"></div>
+    <div class="acts"><div>${isNew?"":`<button type="button" class="danger" data-del>Eliminar</button>`}</div>
+      <div style="display:flex;gap:8px"><button type="button" class="ghost" data-close>Cerrar</button><button class="primary" type="submit">Guardar</button></div></div></form>`);
+  const f=ov.querySelector("form");
+  ov.addEventListener("click",e=>{
+    const tg=e.target.closest("[data-toggle]"); if(tg){ toggleTask(tg.dataset.toggle); setTimeout(()=>{ ov.remove(); openProject(it._id); },30); return; }
+    const tk=e.target.closest("[data-task]"); if(tk){ ov.remove(); openTask(tk.dataset.task); return; }
+  });
+  ov.querySelector("[data-addtask]")?.addEventListener("click",()=>{
+    const n=$("#ntName").value.trim(), a=$("#ntA").value, b=$("#ntB").value;
+    if(!n) return $("#ferr").textContent="Escribe el nombre de la tarea.";
+    if((a&&!b)||(!a&&b)||(a&&b&&b<a)) return $("#ferr").textContent="Revisa las fechas de la tarea (inicio y fin, fin después del inicio).";
+    store.save("tareas",{_id:newId(),proyecto:it._id,nombre:n,inicio:a,fin:b,avance:0,notas:"",orden:state.tasks.length+1});
+    toast("Tarea agregada"); setTimeout(()=>{ ov.remove(); openProject(it._id); },30);
+  });
+  ov.querySelector("[data-del]")?.addEventListener("click",async()=>{
+    if(await ask(`¿Eliminar ${it.codigo} y sus ${tasks.length} tareas? No se puede deshacer.`,"Eliminar")){
+      store.bulk([{col:"iniciativas",id:it._id,del:true},...tasks.map(t=>({col:"tareas",id:t._id,del:true}))]); ov.remove(); toast("Proyecto eliminado"); } });
+  f.onsubmit=e=>{ e.preventDefault(); const v=Object.fromEntries(new FormData(f));
+    if(!v.nombre.trim()) return $("#ferr").textContent="Escribe el nombre del proyecto.";
+    store.save("iniciativas",{...it,...v,nombre:v.nombre.trim(),frente:v.frente.trim()||"Sin frente",peso:Number(v.peso)||1});
+    ov.remove(); toast(isNew?"Proyecto creado":"Cambios guardados"); if(isNew) setTimeout(()=>openProject(it._id),60); };
+}
+
+function openTask(id,presetProj){
+  const isNew=!id;
+  const t=isNew?{_id:newId(),proyecto:presetProj||state.tProj||(sorted(state.items)[0]?._id),nombre:"",inicio:todayIso(),fin:todayIso(),avance:0,notas:"",orden:state.tasks.length+1}:{...state.tasks.find(x=>x._id===id)};
+  const ov=modal(`<form class="md" novalidate><h3>${isNew?"Nueva tarea":"Tarea"}</h3>
+    <div class="fg">
+      <div class="f full"><label>Tarea</label><textarea name="nombre" rows="2">${esc(t.nombre)}</textarea></div>
+      <div class="f full"><label>Proyecto</label><select name="proyecto">${sorted(state.items).map(p=>`<option value="${p._id}" ${p._id===t.proyecto?"selected":""}>${esc(p.codigo)} · ${esc(p.nombre)}</option>`).join("")}</select></div>
+      <div class="f"><label>Inicio</label><input type="date" name="inicio" value="${esc(t.inicio)}"></div>
+      <div class="f"><label>Fin</label><input type="date" name="fin" value="${esc(t.fin)}"></div>
+      <div class="f full"><label>Avance %</label><div class="rng"><input type="range" min="0" max="100" step="5" name="avR" value="${Number(t.avance)||0}"><input type="number" min="0" max="100" name="avance" value="${Number(t.avance)||0}"></div></div>
+      <div class="f full"><label>Notas</label><textarea name="notas">${esc(t.notas)}</textarea></div>
+    </div><div class="err" id="ferr"></div>
+    <div class="acts"><div>${isNew?"":`<button type="button" class="danger" data-del>Eliminar</button>`}</div>
+      <div style="display:flex;gap:8px"><button type="button" class="ghost" data-close>Cancelar</button><button class="primary" type="submit">Guardar</button></div></div></form>`);
+  const f=ov.querySelector("form");
+  f.avR.oninput=()=>f.avance.value=f.avR.value; f.avance.oninput=()=>f.avR.value=f.avance.value;
+  ov.querySelector("[data-del]")?.addEventListener("click",async()=>{ if(await ask("¿Eliminar esta tarea?","Eliminar")){ store.remove("tareas",t._id); ov.remove(); autoEstado(t.proyecto); toast("Tarea eliminada"); } });
+  f.onsubmit=e=>{ e.preventDefault(); const v=Object.fromEntries(new FormData(f)); delete v.avR;
+    if(!v.nombre.trim()) return $("#ferr").textContent="Escribe la tarea.";
+    if(!v.proyecto) return $("#ferr").textContent="Crea primero un proyecto.";
+    if((v.inicio&&!v.fin)||(!v.inicio&&v.fin)) return $("#ferr").textContent="Pon las dos fechas o ninguna.";
+    if(v.inicio&&v.fin&&v.fin<v.inicio) return $("#ferr").textContent="La fecha de fin no puede ser anterior al inicio.";
+    const out={...t,...v,nombre:v.nombre.trim(),avance:Math.max(0,Math.min(100,Number(v.avance)||0))};
+    store.save("tareas",out); ov.remove(); autoEstado(out.proyecto); if(t.proyecto!==out.proyecto) autoEstado(t.proyecto);
+    toast(isNew?"Tarea creada":"Tarea guardada"); };
+  if(isNew) setTimeout(()=>f.nombre.focus(),50);
+}
+
+/* ---------- Exportar / respaldo ---------- */
+function download(name,text,type){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+function exportCsv(){
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const head=["ID proyecto","Proyecto","Frente","Estado proyecto","Tarea","Inicio","Fin","Avance %","Estado tarea","Notas"];
+  const lines=[head.map(q).join(";")];
+  for(const p of sorted(state.items)) for(const t of sortTasks(state.tasks.filter(x=>x.proyecto===p._id)))
+    lines.push([p.codigo,p.nombre,p.frente,p.estado,t.nombre,t.inicio,t.fin,t.avance,TSTATE[taskState(t)][0],t.notas].map(q).join(";"));
+  download(`Roadmap_tareas_${todayIso()}.csv`,"﻿"+lines.join("\r\n"),"text/csv;charset=utf-8");
+}
+function backup(){ download(`Respaldo_roadmap_${todayIso()}.json`,JSON.stringify({version:2,items:state.items,tasks:state.tasks,cortes:state.cortes},null,1),"application/json"); }
+function restore(){
+  const inp=document.createElement("input"); inp.type="file"; inp.accept=".json,application/json";
+  inp.onchange=async()=>{ try{ const d=JSON.parse(await inp.files[0].text()); if(!Array.isArray(d.items)) throw 0;
+      if(!(await ask(`Se reemplazarán tus datos por ${d.items.length} proyectos y ${(d.tasks||[]).length} tareas del respaldo. ¿Continuar?`,"Restaurar"))) return;
+      await store.replaceAll({items:d.items,tasks:d.tasks||[],cortes:d.cortes||{}}); toast("Respaldo restaurado"); }
+    catch(e){ toast("El archivo no es un respaldo válido"); } };
+  inp.click();
+}
+
+/* ---------- Eventos ---------- */
+$("#main").addEventListener("click",e=>{
+  const tg=e.target.closest("[data-toggle]"); if(tg){ toggleTask(tg.dataset.toggle); return; }
+  const tk=e.target.closest("[data-task]"); if(tk){ openTask(tk.dataset.task); return; }
+  const ed=e.target.closest("[data-edit]"); if(ed){ openProject(ed.dataset.edit); return; }
+  const ex=e.target.closest("[data-exp]"); if(ex){ const id=ex.dataset.exp; state.expanded.has(id)?state.expanded.delete(id):state.expanded.add(id); render(); return; }
+  const a=e.target.closest("[data-act]"); if(!a) return;
+  const act=a.dataset.act;
+  if(act==="newp") openProject(null);
+  else if(act==="newt") openTask(null);
+  else if(act==="seed"){ const s=buildSeed(); store.bulk([...s.items.map(o=>({col:"iniciativas",obj:o})),...s.tasks.map(o=>({col:"tareas",obj:o}))]); toast(`${s.items.length} proyectos y ${s.tasks.length} tareas cargados`); }
+  else if(act==="expall"){ if(state.expanded.size) state.expanded.clear(); else state.items.forEach(i=>state.expanded.add(i._id)); render(); }
+  else if(act==="csv") exportCsv();
+  else if(act==="backup") backup();
+  else if(act==="restore") restore();
+  else if(act==="cut"){ const k=+$("#cutMonth").value, r=realNow(); if(r==null) return toast("Agrega tareas con fechas primero");
+    store.saveCorte(`${state.year}-${String(k+1).padStart(2,"0")}`,Math.round(r*1000)/1000); toast(`Corte de ${MESES_L[k]} guardado: ${pct(r,1)}`); }
+});
+$("#main").addEventListener("input",e=>{
+  const id=e.target.id; if(id!=="q"&&id!=="tq") return;
+  state[id]=e.target.value; const pos=e.target.selectionStart; render(); const el=$("#"+id); el.focus(); try{ el.setSelectionRange(pos,pos); }catch(_){}
+});
+$("#main").addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="fFrente"){ state.fFrente=t.value; render(); }
+  else if(t.id==="fEstado"){ state.fEstado=t.value; render(); }
+  else if(t.id==="tProj"){ state.tProj=t.value; render(); }
+  else if(t.id==="showDone"){ state.showDone=t.checked; render(); }
+  else if(t.id==="year"){ state.year=+t.value; render(); }
+  else if(t.dataset.corte){ const raw=t.value.replace("%","").replace(",",".").trim();
+    if(raw===""){ store.saveCorte(t.dataset.corte,null); return; }
+    const n=Number(raw); if(isNaN(n)||n<0||n>100){ toast("Escribe un porcentaje entre 0 y 100"); render(); return; }
+    store.saveCorte(t.dataset.corte,Math.round(n*10)/1000); }
+});
+
+boot();
+</script>
+</body>
+</html>
