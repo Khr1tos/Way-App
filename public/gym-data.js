@@ -41,3 +41,23 @@ const FIG = {
   elev_piernas: [["L",8,92,112,92,1.5,"g"],["L",36,6,84,6,4,"m"],["P","M63,62L80,54A5,5 0 0 0 77,46L59,50A7,7 0 1 0 63,62Z","f"],["P","M74,51L79,69A3,3 0 0 0 85,68L82,49A4,4 0 1 0 74,51Z","f"],["P","M53,29L55,42A5,5 0 0 0 65,42L67,29A7,7 0 1 0 53,29Z","i"],["P","M67,55L65,42A5,5 0 0 0 55,42L53,55A7,7 0 1 0 67,55Z","i"],["P","M65,56L64,42A4,4 0 0 0 56,42L55,56A5,5 0 1 0 65,56Z","a"],["P","M63,29L66,21A3,3 0 0 0 61,19L57,27A3,3 0 1 0 63,29Z","i"],["C",63,20,6.4,"i",0,0],["P","M56,8L57,28A3,3 0 0 0 63,28L64,8A4,4 0 1 0 56,8Z","i"],["C",60,28,2.7,"i",0,0],["P","M63,62L82,52A5,5 0 0 0 79,44L58,50A7,7 0 1 0 63,62Z","i"],["P","M76,49L81,67A3,3 0 0 0 87,66L84,47A4,4 0 1 0 76,49Z","i"]],
 };
 export { PLAN, FIG };
+
+// Músculos que trabaja cada dibujo (se resaltan en púrpura). Nombres en español e inglés.
+const MUSC = {
+  pecho: ["Pecho", "Chest"], pecho_sup: ["Pecho superior", "Upper chest"], triceps: ["Tríceps", "Triceps"], biceps: ["Bíceps", "Biceps"],
+  hombro_ant: ["Hombro anterior", "Front delts"], hombro_lat: ["Hombro lateral", "Side delts"], hombro_post: ["Hombro posterior", "Rear delts"],
+  dorsal: ["Dorsales", "Lats"], trapecio: ["Trapecio", "Traps"], braquial: ["Braquial", "Brachialis"], antebrazo: ["Antebrazo", "Forearms"],
+  cuadriceps: ["Cuádriceps", "Quads"], isquios: ["Isquiotibiales", "Hamstrings"], gluteos: ["Glúteos", "Glutes"], gemelos: ["Gemelos", "Calves"],
+  abdomen: ["Abdomen", "Abs"], cardio: ["Cardio", "Cardio"],
+};
+const FIG_MUSC = {
+  press_inclinado: ["pecho_sup", "hombro_ant", "triceps"], press_banca: ["pecho", "triceps", "hombro_ant"], peck_deck: ["pecho"],
+  ext_overhead: ["triceps"], pushdown: ["triceps"], fondos: ["triceps", "pecho"], caminadora: ["cardio"],
+  jalon: ["dorsal", "biceps"], remo_polea: ["dorsal", "trapecio", "biceps"], pullover_polea: ["dorsal"], curl_inclinado: ["biceps"],
+  curl_predicador: ["biceps"], curl_martillo: ["braquial", "antebrazo"], sentadilla: ["cuadriceps", "gluteos"], rumano: ["isquios", "gluteos"],
+  hip_thrust: ["gluteos", "isquios"], extension_cuad: ["cuadriceps"], curl_femoral: ["isquios"], gemelos: ["gemelos"],
+  press_militar: ["hombro_ant", "triceps"], laterales: ["hombro_lat"], face_pull: ["hombro_post", "trapecio"], encogimientos: ["trapecio"],
+  curl_muneca: ["antebrazo"], curl_muneca_inv: ["antebrazo"], curl_inverso: ["antebrazo", "braquial"],
+  crunch_declinado: ["abdomen"], elev_piernas_banco: ["abdomen"], elev_piernas: ["abdomen"],
+};
+export { MUSC, FIG_MUSC };

@@ -1,11 +1,35 @@
 rules_version = '2';
 // Cada usuario solo lee y escribe sus propios datos en users/{uid}/...
-// Cubre las colecciones de la hoja de ruta (iniciativas, tareas, cortes) y las nuevas de Way App
-// (pendientes, materias, habitos, gym). Publicar con: firebase deploy --only firestore:rules
+// Cubre las colecciones de la hoja de ruta (iniciativas, tareas, cortes) y las de Way App
+// (pendientes, materias, habitos, gym, gym_rutina, gym_logs, gym_peso, finanzas, inglés). Publicar con: firebase deploy --only firestore:rules
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Puente con el widget de Android "Daily Workout" (no puede iniciar sesión).
+    // Solo guarda qué ejercicios se marcaron cada día y la rutina; nada más. Lectura pública.
+    // widget_gym/{AAAA-MM-DD} = { done: { "1-0": 1 }, at, src }  lo puede escribir el widget o la app.
+    match /widget_gym/{dia} {
+      allow read: if true;
+      allow write: if dia.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['done', 'at', 'src'])
+        && request.resource.data.done is map && request.resource.data.done.size() <= 30
+        && request.resource.data.at is int
+        && (!('src' in request.resource.data) || request.resource.data.src in ['app', 'widget']);
+    }
+    // Dueño del puente: la primera cuenta que entra a la app después de publicar estas reglas.
+    match /widget_gym/_owner {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+    }
+    // La rutina que muestra el widget: solo la escribe el dueño desde la app.
+    match /widget_gym/rutina {
+      allow read: if true;
+      allow write: if request.auth != null
+        && get(/databases/$(database)/documents/widget_gym/_owner).data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['dias', 'at']);
     }
   }
 }

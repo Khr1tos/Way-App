@@ -1,10 +1,10 @@
 // Way App: planner personal. Inicio (dashboard), Universidad, Trabajo, Gimnasio y Personal.
 // Proyecto de Firebase: way-app-jhon. La hoja de ruta (Trabajo › Proyectos y Curva S) usa el mismo.
-import { PLAN, FIG } from "./gym-data.js?v=7";
-import { T, setLang, getLang } from "./i18n.js?v=7";
-import { FIN_COLS, crearFinanzas } from "./finanzas.js?v=7";
-import { crearIngles } from "./modules/ingles.js?v=7";
-import { parseTarea, parseGasto, confetti, countUp, ripples, swipe, restTimer, vibrar, norm } from "./ux.js?v=7";
+import { T, setLang, getLang } from "./i18n.js?v=8";
+import { FIN_COLS, crearFinanzas } from "./finanzas.js?v=8";
+import { crearIngles } from "./modules/ingles.js?v=8";
+import { crearGimnasio } from "./modules/gimnasio.js?v=8";
+import { parseTarea, parseGasto, confetti, countUp, ripples, swipe, restTimer, vibrar, norm } from "./ux.js?v=8";
 const MOON = "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z";
 const SUN = "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 17.66l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 6.34l2.12-2.12 1.42 1.42-2.12 2.12zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12z";
 
@@ -48,14 +48,19 @@ function toast(msg, undo) {
    { id, prefix, cols, nav?: { view, icon, label(), after }, view(), onClick(act, el), onSubmit(kind, values, form), onChange(el), resumen?() }
    El núcleo le da: datos (state.data[col]), guardado (store), textos, utilidades y animaciones. Así se agregan secciones sin tocar el resto. */
 const moduleCtx = { state: null, store: () => store, T, esc, today, addDays, newId, toast: (...a) => toast(...a), render: () => render(), getLang, fmtDate, confetti, vibrar,
+  flash: () => flash, setFlash: id => { flash = id; }, restStart: s => rest.start(s), restStop: () => rest.stop(), pub: null,
   X: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>` };
 const MODULES = [];
-const COLS = ["pendientes", "materias", "habitos", "gym", ...FIN_COLS, "ing_dias", "ing_cfg", "ing_tarjetas", "ing_errores"];
+const COLS = ["pendientes", "materias", "habitos", "gym", "gym_rutina", "gym_logs", "gym_peso", ...FIN_COLS, "ing_dias", "ing_cfg", "ing_tarjetas", "ing_errores"];
 const state = { view: "inicio", rango: "hoy", gymDay: null, finMes: null, user: null, local: true, ready: false, pending: false, clima: null,
   data: { tareas: {}, iniciativas: {}, ...Object.fromEntries(COLS.map(c => [c, {}])) } };
 moduleCtx.state = state;
 const ingles = crearIngles(moduleCtx);
 MODULES.push(ingles);
+const gym = crearGimnasio(moduleCtx);
+MODULES.push(gym);
+const { itemsOf, gymDone, gymShare, gymStreak } = gym;
+const mondayOf = iso => addDays(iso, -((weekday(iso) + 6) % 7));
 let store = null;
 const list = col => Object.values(state.data[col]);
 let fin = null; // se crea después de definir las utilidades de render
@@ -122,37 +127,6 @@ function tareasProyecto(hasta) {
   const t = today(), proj = state.data.iniciativas;
   return list("tareas").filter(x => (Number(x.avance) || 0) < 100 && x.fin && x.fin <= hasta && proj[x.proyecto]?.estado !== "Cancelado")
     .map(x => ({ ...x, proyNombre: proj[x.proyecto]?.nombre || "", late: x.fin < t }));
-}
-
-/* ---------- Gimnasio ---------- */
-// gym/{AAAA-MM-DD} = { done: { "1-0": 1, ... } }. La racha cuenta días de entreno (lun a vie) completos seguidos; el fin de semana no la rompe.
-const itemsOf = wd => (PLAN[wd]?.items ?? []).map(([name, sets, fig], i) => ({ id: wd + "-" + i, name, sets, fig }));
-const gymDone = iso => state.data.gym[iso]?.done || {};
-const gymShare = iso => { const it = itemsOf(weekday(iso)); return it.length ? it.filter(x => gymDone(iso)[x.id]).length / it.length : 0; };
-const prevTraining = iso => { let d = addDays(iso, -1); while ([0, 6].includes(weekday(d))) d = addDays(d, -1); return d; };
-function gymStreak() {
-  let d = today(); if ([0, 6].includes(weekday(d))) d = prevTraining(d);
-  if (d === today() && gymShare(d) < 1) d = prevTraining(d);
-  let n = 0; while (gymShare(d) === 1 && n < 400) { n++; d = prevTraining(d); }
-  return n;
-}
-const mondayOf = iso => addDays(iso, -((weekday(iso) + 6) % 7));
-function gymToggle(iso, id) {
-  const done = { ...gymDone(iso) }; if (done[id]) delete done[id]; else done[id] = 1;
-  store.save("gym", { _id: iso, done });
-}
-function figSvg(key) {
-  const C = k => `var(--fig-${k})`;
-  const acc = o => o.slice(1).includes("a") ? ` class="acc"` : "";
-  const parts = (FIG[key] || []).map(o => {
-    if (o[0] === "P") return `<path${acc(o)} d="${o[1]}" fill="${C(o[2])}"/>`;
-    if (o[0] === "C") return `<circle${acc(o)} cx="${o[1]}" cy="${o[2]}" r="${o[3]}" fill="${C(o[4])}"${o[6] ? ` stroke="${C(o[5])}" stroke-width="${o[6]}"` : ""}/>`;
-    if (o[0] === "L") return `<line${acc(o)} x1="${o[1]}" y1="${o[2]}" x2="${o[3]}" y2="${o[4]}" stroke="${C(o[6])}" stroke-width="${o[5]}" stroke-linecap="round"/>`;
-    if (o[0] === "R") return `<rect${acc(o)} x="${o[1]}" y="${o[2]}" width="${o[3]}" height="${o[4]}" rx="${o[5]}" fill="${C(o[6])}"/>`;
-    if (o[0] === "Y") return `<path${acc(o)} d="${o[1]}" fill="none" stroke="${C(o[3])}" stroke-width="${o[2]}" stroke-linecap="round"/>`;
-    return "";
-  }).join("");
-  return `<svg class="fig" viewBox="0 0 120 100" aria-hidden="true"><g class="rep">${parts}</g></svg>`;
 }
 
 /* ---------- Hábitos ---------- */
@@ -223,7 +197,7 @@ function viewInicio() {
   const pct = total ? Math.round(hechos / total * 100) : 0;
   const racha = gymStreak(), lunes = mondayOf(t);
   const semana = [0, 1, 2, 3, 4].map(i => { const iso = addDays(lunes, i), s = gymShare(iso); return `<span class="${s === 1 ? "full" : s > 0 ? "part" : ""}${iso === t ? " today" : ""}">${L.diasC[(i + 1) % 7]}</span>`; }).join("");
-  const plan = PLAN[weekday(t)];
+  const plan0 = gym.planOf(weekday(t)), plan = plan0?.items.length ? plan0 : null;
   const c = state.clima;
   const climaHtml = !c ? `<div class="muted">${L.buscandoUbicacion}</div>` : c.error ? `<div class="muted small">${L[c.error]}</div>`
     : `<div class="big">${c.temp}°</div><div>${esc(L.clima[c.code] || "")}</div><div class="muted small">${L.climaDetalle(c.max, c.min, c.lluvia ?? 0)}</div>`;
@@ -325,33 +299,6 @@ function viewTrabajo() {
     </div></div>`;
 }
 
-function viewGimnasio() {
-  const L = T(), t = today(), wdHoy = weekday(t), lunes = mondayOf(t);
-  const wd = state.gymDay ?? (PLAN[wdHoy] ? wdHoy : 1);
-  const iso = addDays(lunes, wd - 1), esHoy = iso === t, futuro = iso > t;
-  const items = itemsOf(wd), done = gymDone(iso), n = items.filter(x => done[x.id]).length;
-  // Historial: últimas 8 semanas, de lunes a viernes.
-  const semanas = Array.from({ length: 8 }, (_, i) => addDays(lunes, -7 * (7 - i)));
-  const total = Object.keys(state.data.gym).filter(k => gymShare(k) === 1).length;
-  return `<div class="grid top">
-    <div class="card hero"><div class="muted small">${L.racha}</div><div class="big">${L.nDias(gymStreak())}</div><div class="muted small">${L.rachaExplica}</div></div>
-    <div class="card"><div class="muted small">${L.estaSemana}</div><div class="week">${[1, 2, 3, 4, 5].map(i => { const d = addDays(lunes, i - 1), s = gymShare(d); return `<span class="${s === 1 ? "full" : s > 0 ? "part" : ""}${d === t ? " today" : ""}">${L.diasC[i]}</span>`; }).join("")}</div></div>
-    <div class="card"><div class="muted small">${L.total}</div><div class="big" data-count="${total}">${total}</div><div class="muted small">${L.diasCompletos}</div></div>
-  </div>
-  <div class="card" style="margin-top:16px">
-    <div class="seg">${[1, 2, 3, 4, 5].map(i => `<button data-act="gymDay" data-d="${i}" class="${i === wd ? "on" : ""}">${L.diasC[i]}${i === wdHoy ? ` (${L.hoy.toLowerCase()})` : ""}</button>`).join("")}</div>
-    <h2>${esc(PLAN[wd].title)} <span class="cnt">${n}/${items.length}</span>
-      <span class="muted small" style="font-weight:400">${esHoy ? L.hoy : cap(L.dias[wd]) + " " + dateOf(iso).getDate()}</span>
-      ${!futuro && n ? `<button class="link small" style="margin-left:auto" data-act="gymReset" data-iso="${iso}">${L.reiniciarDia}</button>` : ""}</h2>
-    ${futuro ? `<div class="muted small" style="margin-bottom:10px">${L.vistaPrevia}</div>` : ""}
-    <div class="ex-grid">${items.map(x => `<button class="card ex${done[x.id] ? " on" : ""}${flash === x.id ? " just" : ""}${esHoy && x.id === items.find(y => !done[y.id])?.id ? " now" : ""}" data-act="gym" data-iso="${iso}" data-id="${x.id}" ${futuro ? "disabled" : ""}>
-      ${figSvg(x.fig)}<span class="chk${done[x.id] ? " on" : ""}"></span><b>${esc(x.name)}</b><span class="muted small">${esc(x.sets)}</span></button>`).join("")}</div>
-  </div>
-  <div class="card" style="margin-top:16px"><h2>${L.historial}</h2>
-    <div class="heat"><span></span>${[1, 2, 3, 4, 5].map(i => `<span class="muted" style="text-align:center">${L.diasC[i]}</span>`).join("")}
-    ${semanas.map(l => `<span class="muted" style="padding-right:6px">${dateOf(l).getDate()} ${L.mesesC[dateOf(l).getMonth()]}</span>${[0, 1, 2, 3, 4].map(i => { const d = addDays(l, i), s = gymShare(d); return `<i class="${s === 1 ? "full" : s > 0 ? "part" : ""}" title="${fmtDate(d)}: ${Math.round(s * 100)} %"></i>`; }).join("")}`).join("")}</div></div>`;
-}
-
 const subPersonal = () => `<div class="seg" style="margin-bottom:14px"><a class="segl${state.view === "personal" ? " on" : ""}" href="#personal">${T().fin.general}</a><a class="segl${state.view === "finanzas" ? " on" : ""}" href="#finanzas">${T().fin.tab}</a></div>`;
 function viewPersonal() {
   const L = T(), t = today(), habs = list("habitos").sort((a, b) => (a.orden || 0) - (b.orden || 0));
@@ -410,7 +357,7 @@ function render() {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === (modOf(state.view)?.parent || state.view)));
   if (!state.ready) { $("#main").innerHTML = `<div class="skel"><i></i><i></i><i></i><i class="w"></i><i class="w2"></i><i class="w3"></i></div>`; return; }
   const banner = state.local ? `<div class="banner">${T().modoLocal}</div>` : "";
-  const html = state.view === "universidad" ? viewUniversidad() : state.view === "trabajo" ? viewTrabajo() : state.view === "gimnasio" ? viewGimnasio() : state.view === "personal" ? viewPersonal() : modOf(state.view) ? modOf(state.view).view() : viewInicio();
+  const html = state.view === "universidad" ? viewUniversidad() : state.view === "trabajo" ? viewTrabajo() : state.view === "personal" ? viewPersonal() : modOf(state.view) ? modOf(state.view).view() : viewInicio();
   const sx = scrollX, sy = scrollY, m = $("#main"); m.innerHTML = banner + html; scrollTo(sx, sy);
   // Entrada escalonada de tarjetas solo al cambiar de sección (no en cada guardado).
   if (entering) {
@@ -421,6 +368,7 @@ function render() {
   }
   if (flash) setTimeout(() => { flash = null; }, 0);
   quickChips();
+  gym.sync();
 }
 let entering = true;
 document.addEventListener("focusout", () => setTimeout(() => { if (deferred && !$("#main").contains(document.activeElement)) render(); }, 0));
@@ -446,12 +394,6 @@ $("#main").addEventListener("click", e => {
   else if (act === "del") borrarPendiente(id);
   else if (act === "snooze") posponer(id);
   else if (act === "rango") { state.rango = b.dataset.r; render(); }
-  else if (act === "gym") {
-    const iso = b.dataset.iso, was = !!gymDone(iso)[id], r = b.getBoundingClientRect(); flash = id; gymToggle(iso, id);
-    if (!was) { vibrar(); if (gymShare(iso) === 1) { rest.stop(); confetti(r.left + r.width / 2, r.top + 40); toast(L.ux.diaCompleto); } else if (iso === today()) rest.start(90); }
-  }
-  else if (act === "gymReset") store.save("gym", { _id: b.dataset.iso, done: {} });
-  else if (act === "gymDay") { state.gymDay = +b.dataset.d; render(); }
   else if (act === "habit") {
     const h = state.data.habitos[id], was = !!h.hechos?.[today()], r = b.getBoundingClientRect(); flash = id; habitToggle(h);
     if (!was) { vibrar(); const hs = list("habitos"); if (hs.length > 1 && hs.every(x => x.hechos?.[today()])) { confetti(r.left + 11, r.top + 11); toast(L.ux.habitosCompletos); } }
@@ -660,6 +602,11 @@ async function boot() {
       $("#userName").textContent = user.displayName || user.email;
       $("#btnOut").classList.remove("hidden");
       store = firestoreStore(fs, db, user.uid); store.start();
+      // Puente público con el widget de Android (colección widget_gym; ver firestore.rules y modules/gimnasio.js).
+      const wdoc = id => fs.doc(db, "widget_gym", id);
+      moduleCtx.pub = { set: (id, data) => fs.setDoc(wdoc(id), data).catch(e => console.warn("widget_gym", e)),
+        watch: (id, cb) => fs.onSnapshot(wdoc(id), s => cb(s.exists() ? s.data() : null), e => console.warn("widget_gym", e)) };
+      fs.getDoc(wdoc("_owner")).then(s => { if (!s.exists()) return fs.setDoc(wdoc("_owner"), { uid: user.uid }); }).catch(e => console.warn("widget_gym", e));
     });
   } catch (e) {
     console.warn("Firebase no disponible, modo local", e);
