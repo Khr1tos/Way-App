@@ -46,6 +46,19 @@ export function crearFinanzas(ctx) {
   const bar = (v, max, over) => `<div class="meter"><i style="width:${max > 0 ? Math.min(100, v / max * 100) : 0}%;${over ? "background:var(--late)" : ""}"></i></div>`;
   const X = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
 
+  // Dona de gastos por categoría (como Monarch o YNAB).
+  const DONUT = ["#7E5BD6", "#4F86C6", "#2F9C95", "#D06BA8", "#E08A3C", "#C9584F", "#8A6E4B", "#B39DDB", "#6E6A7C"];
+  function donut(cs, gastoCat, sinCat, total) {
+    const U = T().ux;
+    const parts = cs.map(c => ({ n: c.nombre, v: gastoCat(c._id) })).concat(sinCat ? [{ n: L().sinCategoria, v: sinCat }] : []).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+    if (!total || !parts.length) return `<div class="card"><h2>${U.enQueSeVa}</h2><div class="muted small">${U.sinGastos}</div></div>`;
+    const top = parts.slice(0, 5), rest = parts.slice(5).reduce((s, x) => s + x.v, 0); if (rest) top.push({ n: getLang() === "en" ? "Other" : "Otros", v: rest });
+    const R = 42, C = 2 * Math.PI * R; let acc = 0;
+    const segs = top.map((x, i) => { const len = x.v / total * C, seg = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${DONUT[i % DONUT.length]}" stroke-width="16" stroke-dasharray="${Math.max(0, len - 2)} ${C}" stroke-dashoffset="${-acc}" style="--d:${i * 70}ms"><title>${esc(x.n)}: ${fmt(x.v)}</title></circle>`; acc += len; return seg; }).join("");
+    return `<div class="card"><h2>${U.enQueSeVa}</h2><div class="donut"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-90 60 60)">${segs}</g></svg>
+      <div class="dlegend">${top.map((x, i) => `<div><span class="dot" style="background:${DONUT[i % DONUT.length]}"></span><span class="dn">${esc(x.n)}</span><b>${Math.round(x.v / total * 100)} %</b></div>`).join("")}</div></div></div>`;
+  }
+
   function view() {
     const F = L(), m = mesActual(), dm = datosMes(m), r = resumen(m), movs = movsMes(m), esActual = m === mesDe(today());
     const cs = cats(), lim = dm.limites || {};
@@ -65,9 +78,9 @@ export function crearFinanzas(ctx) {
       <select data-fin="moneda" aria-label="${F.moneda}" style="margin-left:auto">${["COP", "USD", "EUR", "MXN", "PEN", "CLP", "ARS"].map(c => `<option${c === moneda() ? " selected" : ""}>${c}</option>`).join("")}</select>
     </div>
     <div class="grid four" style="margin-top:12px">
-      <div class="card"><div class="muted small">${F.ingresos}</div><div class="big">${fmt(r.ingresos)}</div><div class="muted small">${F.presupuestado(fmt(r.presupuestado))}</div></div>
-      <div class="card"><div class="muted small">${F.gastado}</div><div class="big">${fmt(r.gastado)}</div>${bar(r.gastado, r.ingresos, r.gastado > r.ingresos)}<div class="muted small" style="margin-top:6px">${r.ingresos ? F.delIngreso(Math.round(r.gastado / r.ingresos * 100)) : ""}</div></div>
-      <div class="card hero"><div class="muted small">${F.teQueda}</div><div class="big" style="color:${r.queda < 0 ? "var(--late)" : "var(--accent-d)"}">${fmt(r.queda)}</div><div class="muted small">${r.pendienteFijos ? F.libreTrasFijos(fmt(r.libre)) : F.fijosAlDia}</div></div>
+      <div class="card"><div class="muted small">${F.ingresos}</div><div class="big" data-count="${r.ingresos}" data-fmt="money">${fmt(r.ingresos)}</div><div class="muted small">${F.presupuestado(fmt(r.presupuestado))}</div></div>
+      <div class="card"><div class="muted small">${F.gastado}</div><div class="big" data-count="${r.gastado}" data-fmt="money">${fmt(r.gastado)}</div>${bar(r.gastado, r.ingresos, r.gastado > r.ingresos)}<div class="muted small" style="margin-top:6px">${r.ingresos ? F.delIngreso(Math.round(r.gastado / r.ingresos * 100)) : ""}</div></div>
+      <div class="card hero"><div class="muted small">${F.teQueda}</div><div class="big" style="color:${r.queda < 0 ? "var(--late)" : "var(--accent-d)"}" ${r.queda > 0 ? `data-count="${r.queda}" data-fmt="money"` : ""}>${fmt(r.queda)}</div><div class="muted small">${r.pendienteFijos ? F.libreTrasFijos(fmt(r.libre)) : F.fijosAlDia}</div></div>
       <div class="card"><div class="muted small">${F.ahorroTotal}</div><div class="big">${fmt(suma(ahorros.map(ahorroTotal)))}</div><div class="muted small">${F.ahorroMes(fmt(r.ahorradoMes))}${r.ingresos ? ` · ${Math.round(r.ahorradoMes / r.ingresos * 100)} %` : ""}</div></div>
     </div>
     ${vacioMes && hayPrev ? `<div class="banner" style="margin-top:16px">${F.mesVacio} <button class="link" data-act="finCopiar">${F.copiarAnterior}</button></div>` : ""}
@@ -84,6 +97,7 @@ export function crearFinanzas(ctx) {
         <form class="add" data-form="finCat"><input name="nombre" placeholder="${F.nuevaCategoria}" required autocomplete="off"><button class="ghost">${T().agregar}</button></form>
       </div>
       <div class="side">
+        ${donut(cs, gastoCat, sinCatGasto, r.gastado)}
         <div class="card"><h2>${F.registrarGasto}</h2>
           <form class="add" data-form="finMov" style="margin-top:0">
             <input name="monto" type="number" min="0" step="any" inputmode="decimal" placeholder="${F.monto}" required class="money">

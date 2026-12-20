@@ -1,5 +1,17 @@
 // Textos de Way App en español e inglés. El idioma se guarda en el navegador (wayapp_lang).
 const es = {
+  ux: {
+    paleta: "Escribe una tarea, un gasto o a dónde ir…", crear: "Crear tarea", irA: "Ir a", buscarEn: "Pendiente",
+    gasto: "Registrar gasto", gastoAyuda: "Empieza con $ para un gasto: $25000 mercado",
+    ayudaPaleta: "Prueba: “Entregar taller mañana #uni !alta” o “$18000 almuerzo”",
+    deshacer: "Deshacer", hecha: "Hecha", borrada: "Borrada", movidaA: f => `Movida a ${f}`, editada: "Guardado",
+    posponer: "Pasar a mañana", editar: "Toca el texto para editarlo", arrastra: "Arrastra a Hoy o Mañana",
+    siguiente: "Lo siguiente", nadaSiguiente: "Todo al día. Buen trabajo.",
+    descanso: "Descanso", saltar: "Saltar", mas30: "+30 s", diaCompleto: "¡Día de gimnasio completo! 💪", habitosCompletos: "¡Todos los hábitos de hoy listos!",
+    atajos: "Atajos de teclado", atajosLista: [["Ctrl K  o  N", "Nueva tarea, gasto o buscar"], ["1 – 5", "Cambiar de sección"], ["F", "Finanzas"], ["T", "Modo oscuro"], ["?", "Ver atajos"], ["Esc", "Cerrar"]],
+    enQueSeVa: "¿En qué se va tu dinero?", sinGastos: "Aún no hay gastos este mes.", semana7: "Últimos 7 días",
+    alta: "Prioridad alta", nuevo: "Nuevo",
+  },
   tagline: "Planner personal", salir: "Salir", cambiarIdioma: "Cambiar a inglés",
   nav: { finanzas: "Finanzas", inicio: "Inicio", universidad: "Universidad", trabajo: "Trabajo", gimnasio: "Gimnasio", personal: "Personal" },
   areas: { universidad: "Universidad", trabajo: "Trabajo", personal: "Personal" },
@@ -16,7 +28,7 @@ const es = {
   saludo: ["Buenos días", "Buenas tardes", "Buenas noches"],
   hoy: "Hoy", manana: "Mañana", ayer: "Ayer", estaSemana: "Esta semana",
   estadoDia: "Estado del día", hechasHoy: (h, t) => `${h} de ${t} cosas hechas hoy`,
-  quickPlaceholder: "+ Nueva tarea… (escribe “mañana” para ponerla mañana)",
+  quickPlaceholder: "+ Nueva tarea… prueba “mañana #trabajo !alta”",
   agregar: "Agregar", pendientes: "Pendientes",
   nadaHoy: "Nada pendiente para hoy.", nadaManana: "Nada pendiente para mañana.", nadaSemana: "Nada pendiente esta semana.",
   rachaGym: "Racha de gimnasio", diasSeguidos: n => n === 1 ? "día seguido" : "días seguidos",
@@ -76,6 +88,18 @@ const es = {
 };
 
 const en = {
+  ux: {
+    paleta: "Type a task, an expense or where to go…", crear: "Create task", irA: "Go to", buscarEn: "To-do",
+    gasto: "Log expense", gastoAyuda: "Start with $ for an expense: $25 groceries",
+    ayudaPaleta: "Try: “Hand in essay tomorrow #uni !high” or “$12 lunch”",
+    deshacer: "Undo", hecha: "Done", borrada: "Deleted", movidaA: f => `Moved to ${f}`, editada: "Saved",
+    posponer: "Move to tomorrow", editar: "Tap the text to edit it", arrastra: "Drag to Today or Tomorrow",
+    siguiente: "Up next", nadaSiguiente: "All caught up. Nice work.",
+    descanso: "Rest", saltar: "Skip", mas30: "+30 s", diaCompleto: "Gym day complete! 💪", habitosCompletos: "All of today's habits done!",
+    atajos: "Keyboard shortcuts", atajosLista: [["Ctrl K  or  N", "New task, expense or search"], ["1 – 5", "Switch section"], ["F", "Finances"], ["T", "Dark mode"], ["?", "Show shortcuts"], ["Esc", "Close"]],
+    enQueSeVa: "Where your money goes", sinGastos: "No expenses this month yet.", semana7: "Last 7 days",
+    alta: "High priority", nuevo: "New",
+  },
   tagline: "Personal planner", salir: "Sign out", cambiarIdioma: "Switch to Spanish",
   nav: { finanzas: "Finances", inicio: "Home", universidad: "University", trabajo: "Work", gimnasio: "Gym", personal: "Personal" },
   areas: { universidad: "University", trabajo: "Work", personal: "Personal" },
@@ -92,7 +116,7 @@ const en = {
   saludo: ["Good morning", "Good afternoon", "Good evening"],
   hoy: "Today", manana: "Tomorrow", ayer: "Yesterday", estaSemana: "This week",
   estadoDia: "Today's progress", hechasHoy: (h, t) => `${h} of ${t} things done today`,
-  quickPlaceholder: "+ New task… (type “tomorrow” to set it for tomorrow)",
+  quickPlaceholder: "+ New task… try “tomorrow #work !high”",
   agregar: "Add", pendientes: "To-dos",
   nadaHoy: "Nothing due today.", nadaManana: "Nothing due tomorrow.", nadaSemana: "Nothing due this week.",
   rachaGym: "Gym streak", diasSeguidos: n => n === 1 ? "day in a row" : "days in a row",

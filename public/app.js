@@ -1,8 +1,9 @@
 // Way App: planner personal. Inicio (dashboard), Universidad, Trabajo, Gimnasio y Personal.
 // Proyecto de Firebase: way-app-jhon. La hoja de ruta (Trabajo › Proyectos y Curva S) usa el mismo.
-import { PLAN, FIG } from "./gym-data.js?v=5";
-import { T, setLang, getLang } from "./i18n.js?v=5";
-import { FIN_COLS, crearFinanzas } from "./finanzas.js?v=5";
+import { PLAN, FIG } from "./gym-data.js?v=6";
+import { T, setLang, getLang } from "./i18n.js?v=6";
+import { FIN_COLS, crearFinanzas } from "./finanzas.js?v=6";
+import { parseTarea, parseGasto, confetti, countUp, ripples, swipe, restTimer, vibrar, norm } from "./ux.js?v=6";
 const MOON = "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z";
 const SUN = "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 17.66l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 6.34l2.12-2.12 1.42 1.42-2.12 2.12zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12z";
 
@@ -34,7 +35,11 @@ const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const fmtDate = iso => { if (!iso) return ""; const t = today(), L = T();
   if (iso === t) return L.hoy; if (iso === addDays(t, 1)) return L.manana; if (iso === addDays(t, -1)) return L.ayer;
   const d = dateOf(iso); return L.fechaCorta(L.diasC[d.getDay()], d.getDate(), L.mesesC[d.getMonth()]); };
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), 2200); }
+function toast(msg, undo) {
+  const t = $("#toast"); t.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button class="link" id="toastUndo">${T().ux.deshacer}</button>` : ""}`; t.classList.add("on");
+  if (undo) $("#toastUndo").onclick = () => { undo(); t.classList.remove("on"); };
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), undo ? 5000 : 2400);
+}
 
 /* ---------- Estado ---------- */
 const COLS = ["pendientes", "materias", "habitos", "gym", ...FIN_COLS];
@@ -161,17 +166,20 @@ function cargarClima() {
 }
 
 /* ---------- Piezas de interfaz ---------- */
+let flash = null; // id del elemento recién cambiado, para animarlo al redibujar
+const SNOOZE_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 const X_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
 function pendienteRow(p, opts = {}) {
   const L = T(), t = today(), late = !p.hecha && p.fecha && p.fecha < t, m = state.data.materias[p.materia];
-  return `<div class="row${p.hecha ? " done" : ""}">
+  return `<div class="row${p.hecha ? " done" : ""}${flash === p._id ? " just" : ""}" data-swipe="${p._id}" draggable="true" data-drag="${p._id}">
     <button class="chk${p.hecha ? " on" : ""}" data-act="toggle" data-id="${p._id}" aria-label="${p.hecha ? L.marcarPendiente : L.marcarHecha}"></button>
-    <div class="tt"><b>${esc(p.titulo)}</b><div class="meta">
+    <div class="tt"><b data-edit="${p._id}" title="${L.ux.editar}">${esc(p.titulo)}</b><div class="meta">
       ${opts.area !== false ? `<span><span class="dot" style="background:${m?.color || AREA_COLOR[p.area] || AREA_COLOR.personal}"></span> ${esc(m ? m.nombre : areaName(p.area))}</span>` : m ? `<span>${esc(m.nombre)}</span>` : ""}
       ${p.fecha ? `<span class="tag${late ? " late" : ""}">${late ? L.vencida + " · " : ""}${fmtDate(p.fecha)}</span>` : ""}
       ${p.prioridad === "alta" ? `<span class="tag late">${L.prio.alta}</span>` : ""}
       ${p.origen && p.origen !== "app" ? `<span class="tag">${L.via} ${esc(p.origen)}</span>` : ""}
     </div></div>
+    ${!p.hecha ? `<button class="icon-btn hov" data-act="snooze" data-id="${p._id}" aria-label="${L.ux.posponer}" title="${L.ux.posponer}">${SNOOZE_ICON}</button>` : ""}
     <button class="icon-btn" data-act="del" data-id="${p._id}" aria-label="${L.borrar}">${X_ICON}</button>
   </div>`;
 }
@@ -214,29 +222,34 @@ function viewInicio() {
   const tareasVencidas = tareasAbiertas.filter(x => x.fin && x.fin < t).length;
   const materiaOpts = Object.values(state.data.materias).map(m => `<option value="m:${m._id}">${esc(m.nombre)}</option>`).join("");
   const vacio = { hoy: L.nadaHoy, manana: L.nadaManana, semana: L.nadaSemana }[state.rango];
+  const sig = ordenar(list("pendientes").filter(p => !p.hecha && p.fecha && p.fecha <= t))[0];
+  const RC = 2 * Math.PI * 30;
   return `
   <div class="grid top">
     <div class="card hero"><div class="muted small">${saludo}${nombre ? ", " + esc(nombre) : ""}</div><div class="clock" id="clock">${d.toLocaleTimeString(getLang(), { hour: "2-digit", minute: "2-digit" })}</div>
-      <div class="muted">${L.fechaLarga(cap(L.dias[d.getDay()]), d.getDate(), L.meses[d.getMonth()])}</div></div>
+      <div class="muted">${L.fechaLarga(cap(L.dias[d.getDay()]), d.getDate(), L.meses[d.getMonth()])}</div>
+      <div class="next">${sig ? `<span class="small muted">${L.ux.siguiente}</span><b>${esc(sig.titulo)}</b>` : `<span class="small muted">${L.ux.nadaSiguiente}</span>`}</div></div>
     <div class="card"><div class="muted small">${L.climaTitulo}</div>${climaHtml}</div>
-    <div class="card"><div class="muted small">${L.estadoDia}</div><div class="big">${pct} %</div>
-      <div class="muted small">${L.hechasHoy(hechos, total)}</div><div class="meter"><i style="width:${pct}%"></i></div></div>
+    <div class="card ringcard"><svg class="ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" class="trk"/><circle cx="36" cy="36" r="30" class="val" style="stroke-dasharray:${RC};stroke-dashoffset:${RC * (1 - pct / 100)}"/></svg>
+      <div><div class="muted small">${L.estadoDia}</div><div class="big" data-count="${pct}" data-suf=" %">${pct} %</div>
+      <div class="muted small">${L.hechasHoy(hechos, total)}</div></div></div>
   </div>
-  <form class="quick" data-form="quick" style="margin:16px 0">
+  <form class="quick" data-form="quick" style="margin-top:16px">
     <input type="text" name="titulo" placeholder="${L.quickPlaceholder}" autocomplete="off" required>
     <select name="area"><option value="personal">${L.areas.personal}</option><option value="trabajo">${L.areas.trabajo}</option><option value="universidad">${L.areas.universidad}</option>${materiaOpts}</select>
     <input type="date" name="fecha" value="${t}">
     <button class="primary">${L.agregar}</button>
   </form>
+  <div class="chips" id="quickChips"></div>
   <div class="grid mid">
     <div class="card"><h2>${L.pendientes} <span class="cnt">${pend.filter(p => !p.hecha).length + tareas.length}</span></h2>
-      <div class="seg">${[["hoy", L.hoy], ["manana", L.manana], ["semana", L.estaSemana]].map(([k, l]) => `<button data-act="rango" data-r="${k}" class="${state.rango === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      <div class="seg">${[["hoy", L.hoy], ["manana", L.manana], ["semana", L.estaSemana]].map(([k, l]) => `<button data-act="rango" data-r="${k}" ${k !== "semana" ? `data-drop="${k}"` : ""} class="${state.rango === k ? "on" : ""}">${l}</button>`).join("")}</div>
       <div class="list">${pend.map(p => pendienteRow(p)).join("")}${tareas.map(tareaRow).join("")}</div>
       ${!pend.length && !tareas.length ? `<div class="empty">${vacio}</div>` : ""}
     </div>
     <div class="side">
       <a class="card area" href="#gimnasio" style="--c:var(--a-gym)"><h2>${L.rachaGym}</h2>
-        <div class="big">${racha} <span class="small muted" style="font-weight:400">${L.diasSeguidos(racha)}</span></div>
+        <div class="big"><span data-count="${racha}">${racha}</span> <span class="small muted" style="font-weight:400">${L.diasSeguidos(racha)}</span></div>
         <div class="week">${semana}</div>
         <div class="small">${plan ? `${L.hoy}: <b>${esc(plan.title)}</b> · ${L.ejercicios(gymHechos, gymItems.length)}` : L.descanso}</div></a>
       <div class="card"><h2>${L.proximosEventos}</h2><div class="muted small">${L.calendarPronto}</div></div>
@@ -309,7 +322,7 @@ function viewGimnasio() {
   return `<div class="grid top">
     <div class="card hero"><div class="muted small">${L.racha}</div><div class="big">${L.nDias(gymStreak())}</div><div class="muted small">${L.rachaExplica}</div></div>
     <div class="card"><div class="muted small">${L.estaSemana}</div><div class="week">${[1, 2, 3, 4, 5].map(i => { const d = addDays(lunes, i - 1), s = gymShare(d); return `<span class="${s === 1 ? "full" : s > 0 ? "part" : ""}${d === t ? " today" : ""}">${L.diasC[i]}</span>`; }).join("")}</div></div>
-    <div class="card"><div class="muted small">${L.total}</div><div class="big">${total}</div><div class="muted small">${L.diasCompletos}</div></div>
+    <div class="card"><div class="muted small">${L.total}</div><div class="big" data-count="${total}">${total}</div><div class="muted small">${L.diasCompletos}</div></div>
   </div>
   <div class="card" style="margin-top:16px">
     <div class="seg">${[1, 2, 3, 4, 5].map(i => `<button data-act="gymDay" data-d="${i}" class="${i === wd ? "on" : ""}">${L.diasC[i]}${i === wdHoy ? ` (${L.hoy.toLowerCase()})` : ""}</button>`).join("")}</div>
@@ -317,7 +330,7 @@ function viewGimnasio() {
       <span class="muted small" style="font-weight:400">${esHoy ? L.hoy : cap(L.dias[wd]) + " " + dateOf(iso).getDate()}</span>
       ${!futuro && n ? `<button class="link small" style="margin-left:auto" data-act="gymReset" data-iso="${iso}">${L.reiniciarDia}</button>` : ""}</h2>
     ${futuro ? `<div class="muted small" style="margin-bottom:10px">${L.vistaPrevia}</div>` : ""}
-    <div class="ex-grid">${items.map(x => `<button class="card ex${done[x.id] ? " on" : ""}${esHoy && x.id === items.find(y => !done[y.id])?.id ? " now" : ""}" data-act="gym" data-iso="${iso}" data-id="${x.id}" ${futuro ? "disabled" : ""}>
+    <div class="ex-grid">${items.map(x => `<button class="card ex${done[x.id] ? " on" : ""}${flash === x.id ? " just" : ""}${esHoy && x.id === items.find(y => !done[y.id])?.id ? " now" : ""}" data-act="gym" data-iso="${iso}" data-id="${x.id}" ${futuro ? "disabled" : ""}>
       ${figSvg(x.fig)}<span class="chk${done[x.id] ? " on" : ""}"></span><b>${esc(x.name)}</b><span class="muted small">${esc(x.sets)}</span></button>`).join("")}</div>
   </div>
   <div class="card" style="margin-top:16px"><h2>${L.historial}</h2>
@@ -331,9 +344,10 @@ function viewPersonal() {
   return `${subPersonal()}<div class="grid mid">
     ${seccionPendientes("personal", L.pendPersonal)}
     <div class="side"><div class="card"><h2>${L.habitosHoy} <span class="cnt">${habs.filter(h => h.hechos?.[t]).length}/${habs.length}</span></h2>
-      <div class="list">${habs.map(h => { const on = !!h.hechos?.[t], r = habitStreak(h); return `<div class="row${on ? " done" : ""}">
+      <div class="list">${habs.map(h => { const on = !!h.hechos?.[t], r = habitStreak(h); return `<div class="row${on ? " done" : ""}${flash === h._id ? " just" : ""}">
         <button class="chk${on ? " on" : ""}" data-act="habit" data-id="${h._id}" aria-label="${L.marcarHabito}"></button>
-        <div class="tt"><b>${esc(h.nombre)}</b><div class="meta">${r ? `${L.racha}: ${L.nDias(r)}` : L.sinRacha}</div></div>
+        <div class="tt"><b>${esc(h.nombre)}</b><div class="meta">${r ? `<span class="flame">🔥 ${L.nDias(r)}</span>` : L.sinRacha}</div></div>
+        <div class="dots7" title="${L.ux.semana7}">${[6, 5, 4, 3, 2, 1, 0].map(i => `<i class="${h.hechos?.[addDays(t, -i)] ? "on" : ""}"></i>`).join("")}</div>
         <button class="icon-btn" data-act="delHabit" data-id="${h._id}" aria-label="${L.borrarHabito}">${X_ICON}</button></div>`; }).join("") || `<div class="muted small">${L.ejemplosHabitos}</div>`}</div>
       <form class="add" data-form="habito"><input name="nombre" placeholder="${L.nuevoHabito}" required autocomplete="off"><button class="primary">${L.agregar}</button></form></div>
       <div class="card"><h2>${L.proximamente}</h2><div class="muted small">${L.personalPronto}</div></div></div>
@@ -360,22 +374,32 @@ function render() {
   if (state.view === "login") { renderLogin(); return; }
   // No redibujar mientras se escribe en un campo: se redibuja al salir de él.
   const a = document.activeElement;
-  if (a && $("#main").contains(a) && ["INPUT", "SELECT", "TEXTAREA"].includes(a.tagName) && a.value) { deferred = true; return; }
+  if (a && $("#main").contains(a) && ((["INPUT", "SELECT", "TEXTAREA"].includes(a.tagName) && a.value) || a.isContentEditable)) { deferred = true; return; }
   deferred = false;
-  $("#tabs").classList.remove("hidden");
+  $("#tabs").classList.remove("hidden"); $("#fab").classList.remove("hidden");
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === (state.view === "finanzas" ? "personal" : state.view)));
-  if (!state.ready) { $("#main").innerHTML = `<div class="empty">${T().cargando}</div>`; return; }
+  if (!state.ready) { $("#main").innerHTML = `<div class="skel"><i></i><i></i><i></i><i class="w"></i><i class="w2"></i><i class="w3"></i></div>`; return; }
   const banner = state.local ? `<div class="banner">${T().modoLocal}</div>` : "";
   const html = state.view === "universidad" ? viewUniversidad() : state.view === "trabajo" ? viewTrabajo() : state.view === "gimnasio" ? viewGimnasio() : state.view === "personal" ? viewPersonal() : state.view === "finanzas" ? subPersonal() + fin.view() : viewInicio();
-  const sx = scrollX, sy = scrollY; $("#main").innerHTML = banner + html; scrollTo(sx, sy);
+  const sx = scrollX, sy = scrollY, m = $("#main"); m.innerHTML = banner + html; scrollTo(sx, sy);
+  // Entrada escalonada de tarjetas solo al cambiar de sección (no en cada guardado).
+  if (entering) {
+    entering = false; m.classList.remove("enter"); void m.offsetWidth; m.classList.add("enter");
+    m.querySelectorAll(".card").forEach((c, i) => c.style.setProperty("--i", Math.min(i, 10)));
+    countUp(m, { money: n => fin.fmt(n) });
+    clearTimeout(render._e); render._e = setTimeout(() => m.classList.remove("enter"), 900);
+  }
+  if (flash) setTimeout(() => { flash = null; }, 0);
+  quickChips();
 }
+let entering = true;
 document.addEventListener("focusout", () => setTimeout(() => { if (deferred && !$("#main").contains(document.activeElement)) render(); }, 0));
 function updateSync() {
   const s = $("#sync"), L = T(); s.className = "sync" + (!navigator.onLine ? " off" : state.pending ? " pending" : "");
   s.title = !navigator.onLine ? L.sinConexion : state.pending ? L.subiendo : state.local ? L.modoLocalCorto : L.sincronizado;
 }
 function fromHash() { const h = location.hash.slice(1); state.view = VIEWS.includes(h) ? h : "inicio"; }
-addEventListener("hashchange", () => { if (state.view === "login") return; fromHash(); state.gymDay = null; render(); scrollTo(0, 0); });
+addEventListener("hashchange", () => { if (state.view === "login") return; fromHash(); state.gymDay = null; entering = true; deferred = false; render(); scrollTo(0, 0); });
 addEventListener("online", updateSync); addEventListener("offline", updateSync);
 $("#btnTheme").onclick = () => { const r = document.documentElement, t = r.dataset.theme === "dark" ? "light" : "dark"; r.dataset.theme = t; try { localStorage.setItem("wayapp_theme", t); } catch (e) {} applyStatic(); };
 $("#btnLang").onclick = () => { setLang(getLang() === "es" ? "en" : "es"); applyStatic(); deferred = false; render(); };
@@ -388,13 +412,20 @@ $("#main").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b || !store) return;
   const id = b.dataset.id, act = b.dataset.act, L = T();
   if (act.startsWith("fin") && fin.onClick(act, b)) return;
-  if (act === "toggle") toggle(state.data.pendientes[id]);
-  else if (act === "del") { const p = state.data.pendientes[id]; store.remove("pendientes", id); toast(`${L.borrado}: ${p?.titulo || ""}`); }
+  if (act === "toggle") completar(id, b.closest(".row"));
+  else if (act === "del") borrarPendiente(id);
+  else if (act === "snooze") posponer(id);
   else if (act === "rango") { state.rango = b.dataset.r; render(); }
-  else if (act === "gym") gymToggle(b.dataset.iso, id);
+  else if (act === "gym") {
+    const iso = b.dataset.iso, was = !!gymDone(iso)[id], r = b.getBoundingClientRect(); flash = id; gymToggle(iso, id);
+    if (!was) { vibrar(); if (gymShare(iso) === 1) { rest.stop(); confetti(r.left + r.width / 2, r.top + 40); toast(L.ux.diaCompleto); } else if (iso === today()) rest.start(90); }
+  }
   else if (act === "gymReset") store.save("gym", { _id: b.dataset.iso, done: {} });
   else if (act === "gymDay") { state.gymDay = +b.dataset.d; render(); }
-  else if (act === "habit") habitToggle(state.data.habitos[id]);
+  else if (act === "habit") {
+    const h = state.data.habitos[id], was = !!h.hechos?.[today()], r = b.getBoundingClientRect(); flash = id; habitToggle(h);
+    if (!was) { vibrar(); const hs = list("habitos"); if (hs.length > 1 && hs.every(x => x.hechos?.[today()])) { confetti(r.left + 11, r.top + 11); toast(L.ux.habitosCompletos); } }
+  }
   else if (act === "delHabit") { if (confirm(L.confirmBorrarHabito)) store.remove("habitos", id); }
   else if (act === "delMateria") {
     const n = abiertos("universidad").filter(p => p.materia === id).length;
@@ -406,11 +437,12 @@ $("#main").addEventListener("submit", e => {
   const v = Object.fromEntries(new FormData(f).entries()), kind = f.dataset.form;
   if (kind.startsWith("fin")) { if (fin.onSubmit(kind, v, f)) { f.reset(); document.activeElement?.blur(); deferred = false; render(); } return; }
   if (kind === "quick") {
-    let area = v.area, materia = "";
-    if (area.startsWith("m:")) { materia = area.slice(2); area = "universidad"; }
-    const [titulo, fecha] = leerFecha(v.titulo, v.fecha);
-    if (!titulo) return;
-    nuevoPendiente({ titulo, area, materia, fecha }); toast(T().agregadoA(areaName(area), fmtDate(fecha)));
+    const g = parseGasto(v.titulo, { categorias: list("fin_categorias"), lang: getLang() });
+    if (g) { fin.onSubmit("finMov", { monto: g.monto, categoria: g.categoria, nota: g.nota, fecha: v.fecha }); toast(`${T().ux.gasto}: ${fin.fmt(g.monto)}`); }
+    else {
+      const q = parseQuickForm(v); if (!q.titulo) return;
+      const p = nuevoPendiente(q); flash = p._id; toast(T().agregadoA(areaName(q.area), fmtDate(q.fecha)), () => store.remove("pendientes", p._id));
+    }
   } else if (kind === "pendiente") {
     nuevoPendiente({ titulo: v.titulo, area: f.dataset.area, materia: f.dataset.materia, fecha: v.fecha, prioridad: v.prioridad });
   } else if (kind === "materia") {
@@ -423,6 +455,158 @@ $("#main").addEventListener("submit", e => {
 });
 
 $("#main").addEventListener("change", e => { const el = e.target.closest("[data-fin]"); if (el && store) { fin.onChange(el); } });
+
+/* ---------- Interacciones: completar, deshacer, posponer, editar, arrastrar, deslizar ---------- */
+const rest = restTimer({ labels: () => T().ux });
+ripples(".primary,.ghost,.seg button,.seg .segl,.fab,.ex,.pill,.palitem");
+function completar(id, row) {
+  const p = state.data.pendientes[id]; if (!p) return;
+  if (p.hecha) { toggle(p); return; }
+  vibrar(); row?.classList.add("completing");
+  setTimeout(() => { toggle(p); toast(`${T().ux.hecha}: ${p.titulo}`, () => store.save("pendientes", { ...p })); }, 380);
+}
+function salir(id, cls, fn) {
+  const row = document.querySelector(`.row[data-swipe="${id}"]`);
+  if (row && !row.classList.contains("gone")) { row.classList.add(cls); setTimeout(fn, 220); } else fn();
+}
+function borrarPendiente(id) {
+  const p = state.data.pendientes[id]; if (!p) return;
+  salir(id, "gone-l", () => { store.remove("pendientes", id); toast(`${T().ux.borrada}: ${p.titulo}`, () => store.save("pendientes", { ...p })); });
+}
+function moverA(id, fecha) {
+  const p = state.data.pendientes[id]; if (!p || p.fecha === fecha) return;
+  store.save("pendientes", { ...p, fecha }); toast(T().ux.movidaA(fmtDate(fecha)), () => store.save("pendientes", { ...p }));
+}
+function posponer(id) {
+  const p = state.data.pendientes[id]; if (!p) return; const t = today();
+  const nueva = !p.fecha || p.fecha <= t ? addDays(t, 1) : addDays(p.fecha, 1);
+  salir(id, "gone-r", () => moverA(id, nueva));
+}
+// Edición en línea del título
+$("#main").addEventListener("click", e => {
+  const b = e.target.closest("[data-edit]"); if (!b || b.isContentEditable || !store) return;
+  const row = b.closest(".row"); if (row) row.draggable = false;
+  b.dataset.orig = b.textContent; b.contentEditable = "true"; b.focus();
+  const r = document.createRange(); r.selectNodeContents(b); r.collapse(false); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+});
+$("#main").addEventListener("keydown", e => {
+  const b = e.target.closest?.("[data-edit]"); if (!b || !b.isContentEditable) return;
+  if (e.key === "Enter") { e.preventDefault(); b.blur(); }
+  if (e.key === "Escape") { b.textContent = b.dataset.orig; b.blur(); }
+});
+$("#main").addEventListener("focusout", e => {
+  const b = e.target.closest?.("[data-edit]"); if (!b || !b.isContentEditable) return;
+  b.contentEditable = "false"; const row = b.closest(".row"); if (row) row.draggable = true;
+  const txt = b.textContent.replace(/\s+/g, " ").trim(), p = state.data.pendientes[b.dataset.edit];
+  if (p && txt && txt !== p.titulo) { store.save("pendientes", { ...p, titulo: txt }); toast(T().ux.editada, () => store.save("pendientes", { ...p })); }
+  else if (!txt) b.textContent = b.dataset.orig;
+});
+// Arrastrar una tarea a "Hoy" o "Mañana" (escritorio)
+$("#main").addEventListener("dragstart", e => {
+  const r = e.target.closest?.("[data-drag]"); if (!r) return;
+  e.dataTransfer.setData("text/plain", r.dataset.drag); e.dataTransfer.effectAllowed = "move";
+  r.classList.add("dragged"); document.body.classList.add("dnd");
+});
+const dndFin = () => { document.body.classList.remove("dnd"); document.querySelectorAll(".dragged,.over").forEach(x => x.classList.remove("dragged", "over")); };
+document.addEventListener("dragend", dndFin);
+$("#main").addEventListener("dragover", e => { const d = e.target.closest?.("[data-drop]"); if (!d) return; e.preventDefault(); d.classList.add("over"); });
+$("#main").addEventListener("dragleave", e => { const d = e.target.closest?.("[data-drop]"); if (d) d.classList.remove("over"); });
+$("#main").addEventListener("drop", e => {
+  const d = e.target.closest?.("[data-drop]"); if (!d) return; e.preventDefault();
+  const id = e.dataTransfer.getData("text/plain"); dndFin(); moverA(id, d.dataset.drop === "manana" ? addDays(today(), 1) : today());
+});
+// Deslizar en el celular
+swipe($("#main"), { right: id => { const p = state.data.pendientes[id]; if (p && !p.hecha) { vibrar(); toggle(p); toast(`${T().ux.hecha}: ${p.titulo}`, () => store.save("pendientes", { ...p })); } else render(); }, left: id => posponer(id) });
+
+/* ---------- Escritura natural en la barra rápida ---------- */
+function parseQuickForm(v) {
+  let area = v.area || "personal", materia = "";
+  if (area.startsWith("m:")) { materia = area.slice(2); area = "universidad"; }
+  const q = parseTarea(v.titulo, { materias: list("materias"), area, fecha: v.fecha || today() });
+  if (!q.materia && q.area === area) q.materia = materia;
+  return q;
+}
+function chipsDe(q, L = T()) {
+  const m = state.data.materias[q.materia];
+  return `<span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10z"/></svg>${fmtDate(q.fecha)}</span>
+    <span class="chip"><span class="dot" style="background:${m?.color || AREA_COLOR[q.area]}"></span>${esc(m ? m.nombre : areaName(q.area))}</span>
+    ${q.prioridad === "alta" ? `<span class="chip hot">${L.ux.alta}</span>` : q.prioridad === "baja" ? `<span class="chip">${L.prio.baja}</span>` : ""}`;
+}
+function quickChips() {
+  const f = document.querySelector("form.quick"), c = $("#quickChips"); if (!f || !c) return;
+  const v = Object.fromEntries(new FormData(f).entries());
+  if (!v.titulo?.trim()) { c.innerHTML = ""; return; }
+  const g = parseGasto(v.titulo, { categorias: list("fin_categorias"), lang: getLang() });
+  c.innerHTML = g ? `<span class="chip hot">${T().ux.gasto}: ${fin.fmt(g.monto)}</span>${g.categoria ? `<span class="chip">${esc(state.data.fin_categorias[g.categoria]?.nombre)}</span>` : ""}` : chipsDe(parseQuickForm(v));
+}
+$("#main").addEventListener("input", e => { if (e.target.closest("form.quick")) quickChips(); });
+
+/* ---------- Paleta de comandos (Ctrl K / N) ---------- */
+const pal = document.createElement("div"); pal.className = "pal hidden"; pal.id = "pal";
+pal.innerHTML = `<div class="palbox" role="dialog" aria-modal="true"><div class="palin"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg><input id="palIn" autocomplete="off"></div><div class="chips" id="palChips"></div><div class="pallist" id="palList"></div><div class="palhelp" id="palHelp"></div></div>`;
+document.body.appendChild(pal);
+let palItems = [], palSel = 0, palHelpMode = false;
+const VIEW_KEYS = ["inicio", "universidad", "trabajo", "gimnasio", "personal", "finanzas"];
+function palBuild() {
+  const L = T(), raw = $("#palIn").value, q = raw.trim(), n = norm(q), items = [];
+  $("#palChips").innerHTML = "";
+  if (palHelpMode) {
+    $("#palList").innerHTML = `<div class="keys">${L.ux.atajosLista.map(([k, d]) => `<div><kbd>${esc(k)}</kbd><span>${esc(d)}</span></div>`).join("")}</div>`; palItems = []; return;
+  }
+  if (q) {
+    const g = parseGasto(q, { categorias: list("fin_categorias"), lang: getLang() });
+    if (g) {
+      items.push({ ico: "$", label: `${L.ux.gasto}: ${fin.fmt(g.monto)}`, sub: [state.data.fin_categorias[g.categoria]?.nombre, g.nota].filter(Boolean).join(" · "),
+        run: () => { fin.onSubmit("finMov", { monto: g.monto, categoria: g.categoria, nota: g.nota, fecha: today() }); toast(`${L.ux.gasto}: ${fin.fmt(g.monto)}`); } });
+    } else {
+      const t = parseTarea(q, { materias: list("materias"), area: ["universidad", "trabajo", "personal"].includes(state.view) ? state.view : "personal", fecha: today() });
+      if (t.titulo) {
+        $("#palChips").innerHTML = chipsDe(t);
+        items.push({ ico: "+", label: `${L.ux.crear}: ${t.titulo}`, sub: "", run: () => { const p = nuevoPendiente(t); flash = p._id; toast(L.agregadoA(areaName(t.area), fmtDate(t.fecha)), () => store.remove("pendientes", p._id)); render(); } });
+      }
+    }
+  }
+  VIEW_KEYS.forEach(v => { const name = L.nav[v]; if (!n || norm(name).includes(n)) items.push({ ico: "→", label: `${L.ux.irA} ${name}`, sub: "", run: () => { location.hash = "#" + v; } }); });
+  if (!n || norm(L.temaOscuro + L.temaClaro).includes(n)) items.push({ ico: "◐", label: document.documentElement.dataset.theme === "dark" ? L.temaClaro : L.temaOscuro, sub: "", run: () => $("#btnTheme").click() });
+  if (!n || norm(L.cambiarIdioma + " idioma language").includes(n)) items.push({ ico: "A", label: L.cambiarIdioma, sub: "", run: () => $("#btnLang").click() });
+  if (n.length > 1) list("pendientes").filter(p => !p.hecha && norm(p.titulo).includes(n)).slice(0, 5).forEach(p => items.push({ ico: "○", label: p.titulo, sub: `${L.ux.buscarEn} · ${areaName(p.area)} · ${fmtDate(p.fecha)}`,
+    run: () => { flash = p._id; if (location.hash === "#" + p.area) render(); else location.hash = "#" + p.area; } }));
+  // Si lo escrito es el nombre de una sección, ir allá va primero.
+  const ir = items.findIndex(it => it.ico === "→" && n.length >= 3 && norm(it.label).endsWith(n));
+  if (ir > 0) items.unshift(...items.splice(ir, 1));
+  palItems = items; palSel = Math.min(palSel, Math.max(0, items.length - 1));
+  $("#palList").innerHTML = items.map((it, i) => `<button class="palitem${i === palSel ? " on" : ""}" data-i="${i}"><span class="pico">${esc(it.ico)}</span><span><b>${esc(it.label)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span>${i === palSel ? `<kbd>↵</kbd>` : ""}</button>`).join("");
+  $("#palList .on")?.scrollIntoView({ block: "nearest" });
+}
+function palOpen(help = false) {
+  if (!store) return; palHelpMode = help; palSel = 0; const L = T();
+  $("#palIn").value = ""; $("#palIn").placeholder = help ? L.ux.atajos : L.ux.paleta; $("#palHelp").textContent = help ? "" : L.ux.ayudaPaleta + " · " + L.ux.gastoAyuda;
+  pal.classList.remove("hidden"); requestAnimationFrame(() => pal.classList.add("on")); palBuild(); setTimeout(() => $("#palIn").focus(), 30);
+}
+function palClose() { pal.classList.remove("on"); setTimeout(() => pal.classList.add("hidden"), 160); $("#palIn").blur(); }
+function palRun(i) { const it = palItems[i]; if (!it) return; palClose(); it.run(); }
+$("#palIn").addEventListener("input", () => { palHelpMode = false; palSel = 0; palBuild(); });
+$("#palIn").addEventListener("keydown", e => {
+  if (e.key === "ArrowDown") { e.preventDefault(); palSel = Math.min(palItems.length - 1, palSel + 1); palBuild(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); palSel = Math.max(0, palSel - 1); palBuild(); }
+  else if (e.key === "Enter") { e.preventDefault(); palRun(palSel); }
+  else if (e.key === "Escape") palClose();
+});
+pal.addEventListener("click", e => { if (e.target === pal) return palClose(); const b = e.target.closest(".palitem"); if (b) palRun(+b.dataset.i); });
+$("#fab").onclick = () => palOpen();
+// Atajos de teclado
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); pal.classList.contains("hidden") ? palOpen() : palClose(); return; }
+  if (!pal.classList.contains("hidden")) { if (e.key === "Escape") palClose(); return; }
+  const a = document.activeElement; if (e.ctrlKey || e.metaKey || e.altKey || (a && (["INPUT", "SELECT", "TEXTAREA"].includes(a.tagName) || a.isContentEditable))) return;
+  if (state.view === "login") return;
+  const k = e.key.toLowerCase();
+  if (k === "n" || k === "/") { e.preventDefault(); palOpen(); }
+  else if (k === "?") palOpen(true);
+  else if ("12345".includes(k) && k) location.hash = "#" + VIEW_KEYS[Number(k) - 1];
+  else if (k === "f") location.hash = "#finanzas";
+  else if (k === "t") $("#btnTheme").click();
+});
 
 /* ---------- Arranque ---------- */
 let fb = null;
@@ -454,7 +638,7 @@ async function boot() {
 }
 function renderLogin() {
   const L = T();
-  $("#tabs").classList.add("hidden"); $("#btnOut").classList.add("hidden"); $("#userName").textContent = "";
+  $("#tabs").classList.add("hidden"); $("#fab").classList.add("hidden"); $("#btnOut").classList.add("hidden"); $("#userName").textContent = "";
   $("#main").innerHTML = `<div class="login">
     <div class="logo" style="margin:0 auto;width:52px;height:52px;border-radius:14px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 20c6 0 6-16 18-16"/></svg></div>
     <h2>Way App</h2><p>${L.loginTexto}</p>
