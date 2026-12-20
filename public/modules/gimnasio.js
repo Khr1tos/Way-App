@@ -8,7 +8,8 @@
 // Puente con el widget (colección pública widget_gym, ver firestore.rules):
 //   widget_gym/{AAAA-MM-DD} { done, at, src }   lo que se marca en el widget o en la app
 //   widget_gym/rutina       { dias: { "1": { title, items: [{ id, n, s, f }] } }, at }
-import { PLAN, FIG, MUSC, FIG_MUSC } from "../gym-data.js?v=8";
+import { PLAN, FIG, MUSC, FIG_MUSC } from "../gym-data.js?v=9";
+import { has3d } from "./gym3d.js?v=9";
 
 const TXT = {
   es: {
@@ -177,6 +178,8 @@ export function crearGimnasio(ctx) {
     }).join("");
     return `<svg class="fig gw ${cls}" viewBox="0 0 120 100" aria-hidden="true"><ellipse cx="60" cy="93" rx="40" ry="3.6" fill="url(#gw-sh)"/><line x1="6" y1="92.6" x2="114" y2="92.6" stroke="#3A3942" stroke-width=".8"/><g class="rep">${parts}</g></svg>`;
   }
+  // Maniquí 3D animado (Three.js) con el dibujo plano de respaldo si no hay WebGL.
+  const fig3d = (key, still) => has3d(key) ? `<canvas class="g3d" data-g3d="${key}" data-musc="${(FIG_MUSC[key] || []).join(",")}"${still ? ` data-still="1"` : ""} aria-hidden="true"></canvas>${figSvg(key)}` : figSvg(key);
   const muscles = fig => (FIG_MUSC[fig] || []).map(m => MUSC[m]?.[en() ? 1 : 0]).filter(Boolean);
   const chips = (fig, max = 9) => muscles(fig).slice(0, max).map(m => `<span class="mchip">${esc(m)}</span>`).join("");
 
@@ -196,7 +199,7 @@ export function crearGimnasio(ctx) {
     const card = x => {
       const ult = logsOf(keyOf(x)).filter(g => g.fecha <= iso).pop(), b = bestOf(ult);
       return `<div class="card ex${done[x.id] ? " on" : ""}${ctx.flash() === x.id ? " just" : ""}${esHoy && x.id === proxima ? " now" : ""}" data-act="gymOpen" data-wd="${wd}" data-iso="${iso}" data-id="${esc(x.id)}" title="${esc(l.abrir)}">
-        <div class="gfig">${figSvg(x.fig)}</div>
+        <div class="gfig">${fig3d(x.fig)}</div>
         <button class="chk${done[x.id] ? " on" : ""}" data-act="gym" data-iso="${iso}" data-id="${esc(x.id)}" aria-label="${esc((done[x.id] ? l.desmarcar : l.marcar) + ": " + x.name)}" ${futuro ? "disabled" : ""}></button>
         <b>${esc(x.name)}</b><span class="muted small">${esc(x.sets)}${x.rest ? ` · ${x.rest} s` : ""}</span>
         <div class="gmeta">${chips(x.fig, 2)}${b && b.min == null ? `<span class="glast">${esc(setTxt(b))}</span>` : b ? `<span class="glast">${esc(setTxt(b))}</span>` : ""}</div></div>`;
@@ -273,7 +276,7 @@ export function crearGimnasio(ctx) {
     return `<div class="gsheet${state.gymSheetNew ? " in" : ""}" data-act="gymClose">
       <div class="gpanel" role="dialog" aria-modal="true" aria-label="${esc(it.name)}" data-act="gymNoop">
         <button class="gclose" data-act="gymClose" aria-label="${esc(l.cerrar)}">${ctx.X}</button>
-        <div class="gfig big">${figSvg(it.fig)}</div>
+        <div class="gfig big">${fig3d(it.fig)}</div>
         <div class="ghead"><h2 style="margin:0">${esc(it.name)}</h2><div class="muted small">${l.objetivo}: ${esc(it.sets)}${it.rest ? " · " + l.descanso(it.rest) : ""}</div><div class="gmeta">${chips(it.fig)}</div></div>
         <div class="gstats">${stat(l.ultimo, bPrev ? esc(setTxt(bPrev)) : "—")}${stat(l.record, rec ? esc(setTxt(rec)) : "—")}${!cardio ? stat(l.rm, rec?.e1 ? fmtN(rec.e1) + " kg" : "—") : ""}</div>
         ${serie.length > 1 ? `<div class="gchart"><span class="muted small">${l.progreso}</span>${spark(serie, "gline", 300, 70)}</div>` : ""}
@@ -294,7 +297,7 @@ export function crearGimnasio(ctx) {
     return `<div class="gedit">
       <label class="gfield"><span class="muted small">${l.nombreDia}</span><input data-gym="title" data-wd="${wd}" value="${esc(p.title)}" autocomplete="off"></label>
       <div class="glist">${p.items.map((x, i) => `<div class="gerow">
-        <div class="gfig mini">${figSvg(x.fig)}</div>
+        <div class="gfig mini">${fig3d(x.fig, true)}</div>
         <input class="gname" data-gym="name" data-wd="${wd}" data-i="${i}" value="${esc(x.name)}" aria-label="${esc(l.ejercicio)}">
         <input class="gsets" data-gym="sets" data-wd="${wd}" data-i="${i}" value="${esc(x.sets)}" aria-label="${esc(l.series)}">
         <input class="grest" data-gym="rest" data-wd="${wd}" data-i="${i}" type="number" min="0" step="15" value="${x.rest || 0}" aria-label="${esc(l.descansoS)}" title="${esc(l.descansoS)}">
