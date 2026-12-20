@@ -30,6 +30,6 @@ Si Firebase no carga, la app pasa a modo local y guarda en el navegador.
 
 ```bash
 npx firebase-tools emulators:start --only hosting   # http://localhost:5000
-npx firebase-tools deploy --only hosting            # publica en roadmap-jhon-osma.web.app
+npx firebase-tools deploy --only hosting            # publica en way-app-jhon.web.app
 npx firebase-tools deploy --only firestore:rules    # solo si las reglas actuales no cubren las colecciones nuevas
 ```

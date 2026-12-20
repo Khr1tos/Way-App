@@ -1,14 +1,14 @@
 // Way App: planner personal. Inicio (dashboard), Universidad, Trabajo, Gimnasio y Personal.
-// Usa el mismo proyecto de Firebase que la hoja de ruta (Trabajo › Proyectos y Curva S).
+// Proyecto de Firebase: way-app-jhon. La hoja de ruta (Trabajo › Proyectos y Curva S) usa el mismo.
 import { PLAN, FIG } from "./gym-data.js";
 
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDKpYX3kfLZKA9MFOFhWAduQBvVMW5qzW4",
-  authDomain: "roadmap-jhon-osma.firebaseapp.com",
-  projectId: "roadmap-jhon-osma",
-  storageBucket: "roadmap-jhon-osma.firebasestorage.app",
-  messagingSenderId: "84389470455",
-  appId: "1:84389470455:web:8ca6b145ce6a495206f3f2"
+  apiKey: "AIzaSyB35hEIq8PhpKEqNSSUKRLuhg0GL2li45c",
+  authDomain: "way-app-jhon.firebaseapp.com",
+  projectId: "way-app-jhon",
+  storageBucket: "way-app-jhon.firebasestorage.app",
+  messagingSenderId: "8992468826",
+  appId: "1:8992468826:web:085b1fd4a82fa2ee2e0d63"
 };
 const FIREBASE_VERSION = "10.12.2";
 
