@@ -1,9 +1,10 @@
 // Way App: planner personal. Inicio (dashboard), Universidad, Trabajo, Gimnasio y Personal.
 // Proyecto de Firebase: way-app-jhon. La hoja de ruta (Trabajo › Proyectos y Curva S) usa el mismo.
-import { PLAN, FIG } from "./gym-data.js?v=6";
-import { T, setLang, getLang } from "./i18n.js?v=6";
-import { FIN_COLS, crearFinanzas } from "./finanzas.js?v=6";
-import { parseTarea, parseGasto, confetti, countUp, ripples, swipe, restTimer, vibrar, norm } from "./ux.js?v=6";
+import { PLAN, FIG } from "./gym-data.js?v=7";
+import { T, setLang, getLang } from "./i18n.js?v=7";
+import { FIN_COLS, crearFinanzas } from "./finanzas.js?v=7";
+import { crearIngles } from "./modules/ingles.js?v=7";
+import { parseTarea, parseGasto, confetti, countUp, ripples, swipe, restTimer, vibrar, norm } from "./ux.js?v=7";
 const MOON = "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z";
 const SUN = "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 17.66l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 6.34l2.12-2.12 1.42 1.42-2.12 2.12zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12z";
 
@@ -42,9 +43,19 @@ function toast(msg, undo) {
 }
 
 /* ---------- Estado ---------- */
-const COLS = ["pendientes", "materias", "habitos", "gym", ...FIN_COLS];
+/* ---------- Módulos ----------
+   Cada sección nueva vive en su propio archivo (public/modules/) y se registra aquí. Un módulo es un objeto con:
+   { id, prefix, cols, nav?: { view, icon, label(), after }, view(), onClick(act, el), onSubmit(kind, values, form), onChange(el), resumen?() }
+   El núcleo le da: datos (state.data[col]), guardado (store), textos, utilidades y animaciones. Así se agregan secciones sin tocar el resto. */
+const moduleCtx = { state: null, store: () => store, T, esc, today, addDays, newId, toast: (...a) => toast(...a), render: () => render(), getLang, fmtDate, confetti, vibrar,
+  X: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>` };
+const MODULES = [];
+const COLS = ["pendientes", "materias", "habitos", "gym", ...FIN_COLS, "ing_dias", "ing_cfg", "ing_tarjetas", "ing_errores"];
 const state = { view: "inicio", rango: "hoy", gymDay: null, finMes: null, user: null, local: true, ready: false, pending: false, clima: null,
-  data: { pendientes: {}, materias: {}, habitos: {}, gym: {}, tareas: {}, iniciativas: {}, ...Object.fromEntries(FIN_COLS.map(c => [c, {}])) } };
+  data: { tareas: {}, iniciativas: {}, ...Object.fromEntries(COLS.map(c => [c, {}])) } };
+moduleCtx.state = state;
+const ingles = crearIngles(moduleCtx);
+MODULES.push(ingles);
 let store = null;
 const list = col => Object.values(state.data[col]);
 let fin = null; // se crea después de definir las utilidades de render
@@ -207,7 +218,8 @@ function viewInicio() {
   // Estado del día: pendientes de hoy (y vencidos) + ejercicios de hoy.
   const hoyP = list("pendientes").filter(p => p.fecha === t || (p.hecha && p.hechaEl === t) || (!p.hecha && p.fecha < t));
   const gymItems = itemsOf(weekday(t)), gymHechos = gymItems.filter(x => gymDone(t)[x.id]).length;
-  const total = hoyP.length + gymItems.length, hechos = hoyP.filter(p => p.hecha).length + gymHechos;
+  const ing = ingles.resumen();
+  const total = hoyP.length + gymItems.length + 1, hechos = hoyP.filter(p => p.hecha).length + gymHechos + (ing.min >= ing.meta ? 1 : 0);
   const pct = total ? Math.round(hechos / total * 100) : 0;
   const racha = gymStreak(), lunes = mondayOf(t);
   const semana = [0, 1, 2, 3, 4].map(i => { const iso = addDays(lunes, i), s = gymShare(iso); return `<span class="${s === 1 ? "full" : s > 0 ? "part" : ""}${iso === t ? " today" : ""}">${L.diasC[(i + 1) % 7]}</span>`; }).join("");
@@ -252,6 +264,8 @@ function viewInicio() {
         <div class="big"><span data-count="${racha}">${racha}</span> <span class="small muted" style="font-weight:400">${L.diasSeguidos(racha)}</span></div>
         <div class="week">${semana}</div>
         <div class="small">${plan ? `${L.hoy}: <b>${esc(plan.title)}</b> · ${L.ejercicios(gymHechos, gymItems.length)}` : L.descanso}</div></a>
+      <a class="card area" href="#ingles" style="--c:var(--accent-d)"><h2>${esc(ingles.nav.label())}</h2>
+        <div class="small">${ing.texto}</div><div class="meter"><i style="width:${Math.min(100, ing.min / ing.meta * 100)}%"></i></div></a>
       <div class="card"><h2>${L.proximosEventos}</h2><div class="muted small">${L.calendarPronto}</div></div>
     </div>
   </div>
@@ -355,14 +369,30 @@ function viewPersonal() {
 }
 
 fin = crearFinanzas({ state, store: () => store, T, esc, today, newId, toast, render: () => render(), getLang, fmtDate });
+MODULES.push({ id: "finanzas", prefix: "fin", cols: FIN_COLS, view: () => subPersonal() + fin.view(), onClick: (a, b) => fin.onClick(a, b), onSubmit: (k, v, f) => fin.onSubmit(k, v, f), onChange: el => fin.onChange(el), parent: "personal" });
+const modOf = view => MODULES.find(m => m.id === view);
 
 /* ---------- Render ---------- */
-const VIEWS = ["inicio", "universidad", "trabajo", "gimnasio", "personal", "finanzas"];
+// Navegación: secciones base + las que registran los módulos (en la posición que piden).
+const NAV = [
+  { view: "inicio", icon: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" },
+  { view: "universidad", icon: "M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z" },
+  { view: "trabajo", icon: "M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z" },
+  { view: "gimnasio", icon: "M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29z" },
+  { view: "personal", icon: "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" },
+];
+MODULES.filter(m => m.nav).forEach(m => { const i = NAV.findIndex(n => n.view === m.nav.after); NAV.splice(i >= 0 ? i + 1 : NAV.length, 0, { view: m.nav.view, icon: m.nav.icon, mod: m }); });
+const navLabel = n => n.mod ? n.mod.nav.label() : T().nav[n.view];
+const VIEWS = [...NAV.map(n => n.view), ...MODULES.filter(m => !m.nav).map(m => m.id)];
+function buildNav() {
+  $("#tabs").innerHTML = NAV.map(n => `<a class="tab" href="#${n.view}" data-view="${n.view}"><span class="pill"><svg class="ms" viewBox="0 0 24 24" aria-hidden="true"><path d="${n.icon}"/></svg></span><span>${esc(navLabel(n))}</span></a>`).join("");
+}
 let deferred = false;
 function applyStatic() {
   const L = T();
   document.documentElement.lang = getLang();
   document.querySelectorAll("[data-i18n]").forEach(el => { const v = el.dataset.i18n.split(".").reduce((o, k) => o?.[k], L); if (typeof v === "string") el.textContent = v; });
+  buildNav();
   $("#btnLang").textContent = getLang() === "es" ? "EN" : "ES";
   $("#btnLang").setAttribute("aria-label", L.cambiarIdioma);
   const dark = document.documentElement.dataset.theme === "dark";
@@ -377,10 +407,10 @@ function render() {
   if (a && $("#main").contains(a) && ((["INPUT", "SELECT", "TEXTAREA"].includes(a.tagName) && a.value) || a.isContentEditable)) { deferred = true; return; }
   deferred = false;
   $("#tabs").classList.remove("hidden"); $("#fab").classList.remove("hidden");
-  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === (state.view === "finanzas" ? "personal" : state.view)));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === (modOf(state.view)?.parent || state.view)));
   if (!state.ready) { $("#main").innerHTML = `<div class="skel"><i></i><i></i><i></i><i class="w"></i><i class="w2"></i><i class="w3"></i></div>`; return; }
   const banner = state.local ? `<div class="banner">${T().modoLocal}</div>` : "";
-  const html = state.view === "universidad" ? viewUniversidad() : state.view === "trabajo" ? viewTrabajo() : state.view === "gimnasio" ? viewGimnasio() : state.view === "personal" ? viewPersonal() : state.view === "finanzas" ? subPersonal() + fin.view() : viewInicio();
+  const html = state.view === "universidad" ? viewUniversidad() : state.view === "trabajo" ? viewTrabajo() : state.view === "gimnasio" ? viewGimnasio() : state.view === "personal" ? viewPersonal() : modOf(state.view) ? modOf(state.view).view() : viewInicio();
   const sx = scrollX, sy = scrollY, m = $("#main"); m.innerHTML = banner + html; scrollTo(sx, sy);
   // Entrada escalonada de tarjetas solo al cambiar de sección (no en cada guardado).
   if (entering) {
@@ -411,7 +441,7 @@ setInterval(() => { const c = $("#clock"); if (c) c.textContent = new Date().toL
 $("#main").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b || !store) return;
   const id = b.dataset.id, act = b.dataset.act, L = T();
-  if (act.startsWith("fin") && fin.onClick(act, b)) return;
+  for (const m of MODULES) if (act.startsWith(m.prefix) && m.onClick?.(act, b)) return;
   if (act === "toggle") completar(id, b.closest(".row"));
   else if (act === "del") borrarPendiente(id);
   else if (act === "snooze") posponer(id);
@@ -435,7 +465,8 @@ $("#main").addEventListener("click", e => {
 $("#main").addEventListener("submit", e => {
   const f = e.target.closest("form[data-form]"); if (!f || !store) return; e.preventDefault();
   const v = Object.fromEntries(new FormData(f).entries()), kind = f.dataset.form;
-  if (kind.startsWith("fin")) { if (fin.onSubmit(kind, v, f)) { f.reset(); document.activeElement?.blur(); deferred = false; render(); } return; }
+  const mod = MODULES.find(m => kind.startsWith(m.prefix));
+  if (mod) { const r = mod.onSubmit?.(kind, v, f); if (r && r !== "keep") { f.reset(); document.activeElement?.blur(); deferred = false; render(); } return; }
   if (kind === "quick") {
     const g = parseGasto(v.titulo, { categorias: list("fin_categorias"), lang: getLang() });
     if (g) { fin.onSubmit("finMov", { monto: g.monto, categoria: g.categoria, nota: g.nota, fecha: v.fecha }); toast(`${T().ux.gasto}: ${fin.fmt(g.monto)}`); }
@@ -454,7 +485,7 @@ $("#main").addEventListener("submit", e => {
   f.reset(); document.activeElement?.blur(); deferred = false; render();
 });
 
-$("#main").addEventListener("change", e => { const el = e.target.closest("[data-fin]"); if (el && store) { fin.onChange(el); } });
+$("#main").addEventListener("change", e => { if (!store) return; for (const m of MODULES) { const el = e.target.closest(`[data-${m.prefix}]`); if (el && m.onChange?.(el)) return; } });
 
 /* ---------- Interacciones: completar, deshacer, posponer, editar, arrastrar, deslizar ---------- */
 const rest = restTimer({ labels: () => T().ux });
@@ -546,7 +577,7 @@ const pal = document.createElement("div"); pal.className = "pal hidden"; pal.id 
 pal.innerHTML = `<div class="palbox" role="dialog" aria-modal="true"><div class="palin"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg><input id="palIn" autocomplete="off"></div><div class="chips" id="palChips"></div><div class="pallist" id="palList"></div><div class="palhelp" id="palHelp"></div></div>`;
 document.body.appendChild(pal);
 let palItems = [], palSel = 0, palHelpMode = false;
-const VIEW_KEYS = ["inicio", "universidad", "trabajo", "gimnasio", "personal", "finanzas"];
+const VIEW_KEYS = VIEWS;
 function palBuild() {
   const L = T(), raw = $("#palIn").value, q = raw.trim(), n = norm(q), items = [];
   $("#palChips").innerHTML = "";
@@ -566,7 +597,7 @@ function palBuild() {
       }
     }
   }
-  VIEW_KEYS.forEach(v => { const name = L.nav[v]; if (!n || norm(name).includes(n)) items.push({ ico: "→", label: `${L.ux.irA} ${name}`, sub: "", run: () => { location.hash = "#" + v; } }); });
+  VIEW_KEYS.forEach(v => { const nv = NAV.find(n => n.view === v), name = nv ? navLabel(nv) : L.nav[v]; if (!n || norm(name).includes(n)) items.push({ ico: "→", label: `${L.ux.irA} ${name}`, sub: "", run: () => { location.hash = "#" + v; } }); });
   if (!n || norm(L.temaOscuro + L.temaClaro).includes(n)) items.push({ ico: "◐", label: document.documentElement.dataset.theme === "dark" ? L.temaClaro : L.temaOscuro, sub: "", run: () => $("#btnTheme").click() });
   if (!n || norm(L.cambiarIdioma + " idioma language").includes(n)) items.push({ ico: "A", label: L.cambiarIdioma, sub: "", run: () => $("#btnLang").click() });
   if (n.length > 1) list("pendientes").filter(p => !p.hecha && norm(p.titulo).includes(n)).slice(0, 5).forEach(p => items.push({ ico: "○", label: p.titulo, sub: `${L.ux.buscarEn} · ${areaName(p.area)} · ${fmtDate(p.fecha)}`,
@@ -603,7 +634,7 @@ document.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "n" || k === "/") { e.preventDefault(); palOpen(); }
   else if (k === "?") palOpen(true);
-  else if ("12345".includes(k) && k) location.hash = "#" + VIEW_KEYS[Number(k) - 1];
+  else if (/^[1-9]$/.test(k) && NAV[Number(k) - 1]) location.hash = "#" + NAV[Number(k) - 1].view;
   else if (k === "f") location.hash = "#finanzas";
   else if (k === "t") $("#btnTheme").click();
 });

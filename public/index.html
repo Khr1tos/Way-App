@@ -328,7 +328,61 @@
   .dlegend .dn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dlegend b{font-weight:500;font-variant-numeric:tabular-nums}
 
+  /* ===== Inglés ===== */
+  .col{display:grid;gap:16px;align-content:start}
+  .bars{position:relative;display:flex;align-items:flex-end;gap:8px;height:96px;margin-top:12px;padding-bottom:18px}
+  .bars::before{content:"";position:absolute;left:0;right:0;bottom:calc(18px + var(--meta) * .8125);border-top:1.5px dashed var(--outline-v)}
+  .wbar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+  .wbar i{display:block;width:100%;max-width:28px;border-radius:8px 8px 4px 4px;background:var(--accent-s);transform-origin:bottom}
+  .wbar.full i{background:var(--accent-d)}
+  .wbar span{position:absolute;bottom:-18px;font-size:11.5px;color:var(--muted)}
+  .wbar.today span{color:var(--accent-d);font-weight:700}
+  #main.enter .wbar i{animation:barup .8s var(--ease) both;animation-delay:calc(var(--i,0) * 40ms + .1s)}
+  @keyframes barup{from{transform:scaleY(0)}}
+  .blk .tag{flex:none}
+  .blk .play{color:var(--accent-d);background:var(--accent-s);width:36px;height:36px}
+  .blk .play:hover{filter:brightness(.95)}
+  .blk.running{background:var(--accent-s)}
+  .tag.xp{background:var(--accent-s);color:var(--on-accent-s);flex:none}
+  .q2{font-size:16px;font-weight:500}
+  .prac .seg{margin-bottom:14px}
+  .qcard{background:var(--card-2);border-radius:20px;padding:18px;animation:rise .35s var(--ease)}
+  .qcard.ok{box-shadow:inset 0 0 0 2px var(--a-trabajo)}
+  .qcard.mal{animation:shake .35s}
+  @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+  .qcard .q{font-size:22px;line-height:1.3;margin:8px 0 14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ansform{display:flex;gap:8px;align-items:center}
+  .ansform input{flex:1;border:1px solid var(--outline-v);border-radius:14px;height:48px;padding:0 14px;background:var(--card);font-size:16px;color:var(--ink)}
+  .ansform input:focus{outline:2px solid var(--accent-d);outline-offset:-1px;border-color:transparent}
+  .iconbtn.rec{background:var(--late-s);color:var(--late);animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.1)}}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .opt{border:1px solid var(--outline-v);background:var(--card);border-radius:14px;min-height:48px;padding:8px 12px;text-align:left;font-weight:500;transition:transform .15s,background .2s}
+  .opt:not(:disabled):hover{background:var(--tonal);transform:translateY(-1px)}
+  .opt.ok{background:color-mix(in srgb,var(--a-trabajo) 22%,var(--card));border-color:var(--a-trabajo)}
+  .opt.bad{background:var(--late-s);border-color:var(--late);color:var(--late)}
+  .fb{margin-top:14px;display:flex;flex-direction:column;gap:6px;animation:rise .3s var(--ease)}
+  .fb.ok > b{color:var(--a-trabajo)} .fb.casi > b{color:var(--warn)} .fb.mal > b{color:var(--late)}
+  .ansline{font-size:17px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .ansline mark{background:var(--accent-s);color:var(--on-accent-s);border-radius:4px;padding:0 3px}
+  .fbbtn{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+  .primary.sm{height:34px;padding:0 16px;font-size:13.5px}
+  textarea.diario{width:100%;border:1px solid var(--outline-v);border-radius:14px;padding:12px;background:transparent;color:var(--ink);resize:vertical;font:inherit}
+  textarea.diario:focus{outline:2px solid var(--accent-d);outline-offset:-1px;border-color:transparent}
+  details.cfg summary{cursor:pointer;font-weight:500;list-style:none;display:flex;align-items:center;gap:8px}
+  details.cfg summary::after{content:"›";margin-left:auto;transition:transform .2s;font-size:20px;color:var(--muted)}
+  details.cfg[open] summary::after{transform:rotate(90deg)}
+  details.cfg label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);flex:1 1 120px}
+  .rest.focus{left:auto;right:96px;transform:none;animation:focusin .4s var(--spring)}
+  @keyframes focusin{from{transform:translateY(30px);opacity:0}}
+  .rest .ft{min-width:110px;max-width:220px} .rest .ft .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
   @media (max-width:760px){
+    .opts{grid-template-columns:1fr}
+    .rest.focus{left:12px;right:84px;bottom:calc(96px + env(safe-area-inset-bottom))}
+    .qcard .q{font-size:19px}
+    .tab{font-size:10.5px}
+    .tab .pill{width:48px}
     .fab{bottom:calc(96px + env(safe-area-inset-bottom));right:16px}
     .toast{bottom:calc(168px + env(safe-area-inset-bottom))}
     .rest{bottom:calc(168px + env(safe-area-inset-bottom))}
@@ -375,6 +429,6 @@
 <main id="main"><div class="empty">…</div></main>
 <div class="toast" id="toast"></div>
 <button class="fab hidden" id="fab" aria-label="Nueva tarea, gasto o buscar (Ctrl K)" title="Ctrl K"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
-<script type="module" src="/app.js?v=6"></script>
+<script type="module" src="/app.js?v=7"></script>
 </body>
 </html>

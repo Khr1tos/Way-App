@@ -10,6 +10,8 @@ Es una app web sin framework (HTML, CSS y JavaScript) publicada en Firebase Host
 | --- | --- |
 | `public/index.html`, `public/app.js` | Way App: Inicio, Universidad, Trabajo, Gimnasio y Personal |
 | `public/finanzas.js` | Finanzas (en Personal): presupuesto mensual por categoría, ingresos, gastos fijos, deudas, ahorros y gastos del mes |
+| `public/ux.js` | Interacciones: lenguaje natural (`#área`, `!alta`, `$gasto`), confeti, contadores, gestos y temporizador de descanso |
+| `public/modules/` | Secciones como módulos independientes. Hoy: `ingles.js` (+ `ingles-data.js` con el contenido de la guía A1→C1) |
 | `public/i18n.js` | Textos en español e inglés |
 | `public/gym-data.js` | Plan semanal y dibujos de cada ejercicio, tomados del widget de Android "Daily Workout" |
 | `public/trabajo/index.html` | La hoja de ruta original (To-Do, Portafolio, Roadmap y Curva S) |
@@ -25,9 +27,18 @@ Es una app web sin framework (HTML, CSS y JavaScript) publicada en Firebase Host
 | `habitos` | `nombre`, `hechos` (mapa de fechas) |
 | `gym` | Un documento por fecha con los ejercicios hechos |
 | `fin_categorias`, `fin_meses`, `fin_fijos`, `fin_movs`, `fin_deudas`, `fin_ahorros` | Finanzas. Los pagos de fijos y deudas y los aportes a ahorros se guardan como gastos del mes en `fin_movs` |
+| `ing_dias`, `ing_cfg`, `ing_tarjetas`, `ing_errores` | Inglés: minutos por bloque y día, retos, diario, plan, tarjetas Leitner y registro de errores |
 | `iniciativas`, `tareas`, `cortes` | Hoja de ruta y Curva S (sin cambios) |
 
 Si Firebase no carga, la app pasa a modo local y guarda en el navegador.
+
+## Agregar una sección nueva
+
+1. Crea `public/modules/<nombre>.js` con una función que reciba el contexto del núcleo y devuelva
+   `{ id, prefix, cols, nav: { view, icon, label(), after }, view(), onClick(act, el), onSubmit(kind, values, form), onChange(el), resumen() }`.
+2. Usa `data-act="<prefix>…"`, `data-form="<prefix>…"` y `data-<prefix>` en tu HTML: el núcleo envía cada evento al módulo dueño del prefijo.
+3. Regístrala en `app.js` (`MODULES.push(...)`) y agrega sus colecciones a `COLS`. La pestaña, la ruta `#<view>`, los atajos 1–9 y la paleta (Ctrl K) aparecen solos.
+4. Sube la versión `?v=` de los scripts en `index.html`, `app.js` y `sw.js` para que el navegador no use la copia vieja.
 
 ## Probar y publicar
 
