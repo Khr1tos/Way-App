@@ -1,11 +1,11 @@
 // Way App: planner personal. Inicio (dashboard), Universidad, Trabajo, Gimnasio y Personal.
 // Proyecto de Firebase: way-app-jhon. La hoja de ruta (Trabajo › Proyectos y Curva S) usa el mismo.
-import { T, setLang, getLang } from "./i18n.js?v=9";
-import { FIN_COLS, crearFinanzas } from "./finanzas.js?v=9";
-import { crearIngles } from "./modules/ingles.js?v=9";
-import { crearGimnasio } from "./modules/gimnasio.js?v=9";
-import { attach3d } from "./modules/gym3d.js?v=9";
-import { parseTarea, parseGasto, confetti, countUp, ripples, swipe, restTimer, vibrar, norm } from "./ux.js?v=9";
+import { T, setLang, getLang } from "./i18n.js?v=10";
+import { FIN_COLS, crearFinanzas } from "./finanzas.js?v=10";
+import { crearIngles } from "./modules/ingles.js?v=10";
+import { crearGimnasio } from "./modules/gimnasio.js?v=10";
+import { attach3d } from "./modules/gym3d.js?v=10";
+import { parseTarea, parseGasto, confetti, countUp, ripples, swipe, restTimer, vibrar, norm } from "./ux.js?v=10";
 const MOON = "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z";
 const SUN = "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 17.66l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 6.34l2.12-2.12 1.42 1.42-2.12 2.12zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12z";
 

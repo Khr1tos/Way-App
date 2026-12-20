@@ -1,169 +1,161 @@
-// Maniquí 3D animado para el Gimnasio (Three.js, MIT, empaquetado en /vendor/three-gym.min.js).
+// Maniquí anatómico 3D del Gimnasio.
+// Modelo: human-muscle-rig (261 músculos, 76 articulaciones) © 2026 Robin Neubauer, CC BY 4.0,
+// adaptado de BodyParts3D © The Database Center for Life Science, CC BY 4.0. Ver /models/NOTICE.md.
 // Un solo renderer WebGL dibuja todas las tarjetas: en cada cuadro pone al maniquí en la pose del ejercicio,
-// muestra su equipo, renderiza y copia la imagen al <canvas> 2D de esa tarjeta. Así no se gastan contextos WebGL.
-// Músculos: cada grupo es un volumen sobre el cuerpo; los que trabaja el ejercicio se pintan en púrpura con brillo.
-// Convenciones de las poses (grados): el maniquí mira a +Z, Y arriba.
-//   brazo x<0 adelante, z>0 abre el izquierdo (z<0 el derecho), y gira el brazo horizontalmente; tw rota el brazo sobre su eje.
-//   codo x<0 flexiona; cadera x<0 flexiona; rodilla x>0 flexiona; tobillo x>0 punta abajo; tronco x>0 inclina adelante.
+// muestra su equipo, renderiza y copia la imagen al <canvas> 2D de esa tarjeta.
+// Músculos: la paleta del modelo tiene una celda por músculo; los que trabaja el ejercicio se pintan en púrpura y brillan.
+// Ángulos con nombre (grados), positivos hacen lo que dice el nombre en ambos lados:
+//   arm [flexión, abducción, horizontal, rotación] · el codo · sup supinación (0 palmas al frente, -80 neutro, -150 palmas atrás)
+//   wr [flexión, desviación] · hip [flexión, abducción, rotación] · kn rodilla · an dorsiflexión · sp columna · pv pelvis · nk cuello
+//   sc [protracción, elevación, rotación superior] · grip dedos · root [flexión, inclinación lateral, giro]
+// Anclaje: at = posición de la pelvis · floor = piso a esa altura · grip = manos a esa altura (barra).
 let T = null;
-const D = Math.PI / 180;
+const D = Math.PI / 180, VER = "?v=10";
 
 /* ---------- Ejercicios ---------- */
-const STAND = 0.93, SIT = 0.55;
-const seatLegs = { lh: [-90, 0, 4], rh: [-90, 0, -4], lk: [90, 0, 0], rk: [90, 0, 0] };
+const SEAT = { hip: [88, 4, 0], kn: [88] }, SITAT = [0, 0.565, 0.02];
 const EX = {
-  press_inclinado: { cam: "side", eq: ["incline:35"], hold: "db", root: [0, 0.52, 0, -55, 0, 0],
-    base: { lh: [-35, 0, 6], rh: [-35, 0, -6], lk: [95, 0, 0], rk: [95, 0, 0] },
-    A: { ls: [-10, 0, 72], rs: [-10, 0, -72], le: [-95, 0, 0], re: [-95, 0, 0] }, B: { ls: [-88, 0, 12], rs: [-88, 0, -12], le: [-5, 0, 0], re: [-5, 0, 0] }, musc: ["pecs", "delts", "triceps"] },
-  press_banca: { cam: "side", eq: ["bench"], hold: "bar", root: [0, 0.56, 0.2, -90, 0, 0],
-    base: { lh: [35, 0, 8], rh: [35, 0, -8], lk: [85, 0, 0], rk: [85, 0, 0], la: [-20, 0, 0], ra: [-20, 0, 0] },
-    A: { ls: [-12, 0, 74], rs: [-12, 0, -74], le: [-92, 0, 0], re: [-92, 0, 0] }, B: { ls: [-88, 0, 14], rs: [-88, 0, -14], le: [-4, 0, 0], re: [-4, 0, 0] }, musc: ["pecs", "triceps", "delts"] },
-  peck_deck: { cam: "front", eq: ["seat"], hold: "handles", root: [0, SIT, 0, 0, 0, 0], base: { ...seatLegs },
-    A: { ls: [0, 0, 82], rs: [0, 0, -82], le: [-25, 0, 0], re: [-25, 0, 0] }, B: { ls: [0, -78, 82], rs: [0, 78, -82], le: [-25, 0, 0], re: [-25, 0, 0] }, musc: ["pecs"] },
-  ext_overhead: { cam: "side", eq: ["cableLow:0,0.3,-0.7"], hold: "rope", root: [0, STAND, 0, 12, 0, 0], base: { lh: [-14, 0, 3], rh: [10, 0, -3], lk: [8, 0, 0], rk: [5, 0, 0] },
-    A: { ls: [-165, 0, 8], rs: [-165, 0, -8], le: [-115, 0, 0], re: [-115, 0, 0] }, B: { ls: [-160, 0, 8], rs: [-160, 0, -8], le: [-8, 0, 0], re: [-8, 0, 0] }, musc: ["triceps"] },
-  pushdown: { cam: "side", eq: ["cableTop:0,2.15,0.45"], hold: "cbar", root: [0, STAND, 0, 8, 0, 0], base: { lk: [6, 0, 0], rk: [6, 0, 0] },
-    A: { ls: [-18, 0, 6], rs: [-18, 0, -6], le: [-105, 0, 0], re: [-105, 0, 0] }, B: { ls: [-8, 0, 6], rs: [-8, 0, -6], le: [-4, 0, 0], re: [-4, 0, 0] }, musc: ["triceps"] },
-  fondos: { cam: "side", eq: ["dipbars"], hold: "none", root: [0, 1.08, 0, 14, 0, 0], base: { lh: [-25, 0, 2], rh: [-15, 0, -2], lk: [80, 0, 0], rk: [75, 0, 0] },
-    A: { ls: [62, 0, 12], rs: [62, 0, -12], le: [-78, 0, 0], re: [-78, 0, 0], root: [0, 1.08, 0] }, B: { ls: [8, 0, 12], rs: [8, 0, -12], le: [-6, 0, 0], re: [-6, 0, 0], root: [0, 1.3, 0] }, musc: ["triceps", "pecs"] },
-  caminadora: { cam: "side", eq: ["treadmill"], hold: "none", root: [0, 0.98, 0, 6, 0, 0], period: 0.9,
-    A: { lh: [-32, 0, 0], rh: [22, 0, 0], lk: [20, 0, 0], rk: [55, 0, 0], ls: [30, 0, 6], rs: [-30, 0, -6], le: [-75, 0, 0], re: [-85, 0, 0], la: [-10, 0, 0], ra: [25, 0, 0], root: [0, 1.0, 0] },
-    B: { lh: [22, 0, 0], rh: [-32, 0, 0], lk: [55, 0, 0], rk: [20, 0, 0], ls: [-30, 0, 6], rs: [30, 0, -6], le: [-85, 0, 0], re: [-75, 0, 0], la: [25, 0, 0], ra: [-10, 0, 0], root: [0, 1.0, 0] }, musc: ["quads", "calves", "glutes"] },
-  jalon: { cam: "front", eq: ["seat", "cableTop:0,2.3,0"], hold: "lbar", root: [0, SIT, 0, -8, 0, 0], base: { ...seatLegs },
-    A: { ls: [0, 0, 160], rs: [0, 0, -160], le: [0, 0, 0], re: [0, 0, 0], ltw: 90, rtw: -90 }, B: { ls: [0, 0, 80], rs: [0, 0, -80], le: [-105, 0, 0], re: [-105, 0, 0], ltw: 90, rtw: -90 }, musc: ["lats", "biceps"] },
-  remo_polea: { cam: "side", eq: ["floorseat", "cableLow:0,0.45,1.15"], hold: "handles", root: [0, 0.48, 0, 0, 0, 0], base: { lh: [-82, 0, 6], rh: [-82, 0, -6], lk: [25, 0, 0], rk: [25, 0, 0], la: [-10, 0, 0], ra: [-10, 0, 0] },
-    A: { sp: [22, 0, 0], ls: [-80, 0, 8], rs: [-80, 0, -8], le: [-4, 0, 0], re: [-4, 0, 0] }, B: { sp: [-6, 0, 0], ls: [28, 0, 10], rs: [28, 0, -10], le: [-100, 0, 0], re: [-100, 0, 0] }, musc: ["lats", "traps", "biceps"] },
-  pullover_polea: { cam: "side", eq: ["cableTop:0,2.2,0.75"], hold: "cbar", root: [0, STAND, 0, 22, 0, 0], base: { lh: [-18, 0, 3], rh: [-18, 0, -3], lk: [14, 0, 0], rk: [14, 0, 0] },
-    A: { ls: [-150, 0, 10], rs: [-150, 0, -10], le: [-10, 0, 0], re: [-10, 0, 0] }, B: { ls: [-18, 0, 10], rs: [-18, 0, -10], le: [-8, 0, 0], re: [-8, 0, 0] }, musc: ["lats"] },
-  curl_inclinado: { cam: "side", eq: ["incline:45"], hold: "db", root: [0, 0.52, 0, -45, 0, 0], base: { lh: [-45, 0, 6], rh: [-45, 0, -6], lk: [95, 0, 0], rk: [95, 0, 0] },
-    A: { ls: [40, 0, 10], rs: [40, 0, -10], le: [-4, 0, 0], re: [-4, 0, 0] }, B: { ls: [40, 0, 10], rs: [40, 0, -10], le: [-125, 0, 0], re: [-125, 0, 0] }, musc: ["biceps"] },
-  curl_predicador: { cam: "side", eq: ["seat", "preacher"], hold: "cbar", root: [0, SIT, 0, 12, 0, 0], base: { ...seatLegs },
-    A: { ls: [-52, 0, 10], rs: [-52, 0, -10], le: [-18, 0, 0], re: [-18, 0, 0] }, B: { ls: [-52, 0, 10], rs: [-52, 0, -10], le: [-118, 0, 0], re: [-118, 0, 0] }, musc: ["biceps"] },
-  curl_martillo: { cam: "three", eq: [], hold: "dbv", root: [0, STAND, 0, 0, 0, 0],
-    A: { ls: [0, 0, 6], rs: [0, 0, -6], le: [-6, 0, 0], re: [-6, 0, 0], ltw: 90, rtw: -90 }, B: { ls: [-8, 0, 6], rs: [-8, 0, -6], le: [-128, 0, 0], re: [-128, 0, 0], ltw: 90, rtw: -90 }, musc: ["biceps", "forearm"] },
-  sentadilla: { cam: "three", eq: [], hold: "backbar", root: [0, STAND, 0, 0, 0, 0], base: { ls: [25, 0, 72], rs: [25, 0, -72], le: [-115, 0, 0], re: [-115, 0, 0] },
-    A: { root: [0, STAND, 0, 0, 0, 0] }, B: { root: [0, 0.5, -0.24, 32, 0, 0], lh: [-122, 0, 8], rh: [-122, 0, -8], lk: [118, 0, 0], rk: [118, 0, 0], la: [-28, 0, 0], ra: [-28, 0, 0] }, musc: ["quads", "glutes"] },
-  rumano: { cam: "side", eq: [], hold: "bar", root: [0, STAND, 0, 0, 0, 0],
-    A: { root: [0, STAND, 0, 0, 0, 0], ls: [0, 0, 8], rs: [0, 0, -8] }, B: { root: [0, 0.9, -0.08, 72, 0, 0], lh: [-68, 0, 0], rh: [-68, 0, 0], lk: [14, 0, 0], rk: [14, 0, 0], la: [-12, 0, 0], ra: [-12, 0, 0], ls: [-70, 0, 8], rs: [-70, 0, -8] }, musc: ["hams", "glutes"] },
-  hip_thrust: { cam: "side", eq: ["benchside"], hold: "hipbar", root: [0, 0.48, 0, -90, 0, 0], base: { ls: [-28, 0, 24], rs: [-28, 0, -24], le: [-35, 0, 0], re: [-35, 0, 0] },
-    A: { root: [0, 0.24, 0.05, -62, 0, 0], lh: [-55, 0, 6], rh: [-55, 0, -6], lk: [80, 0, 0], rk: [80, 0, 0], la: [-10, 0, 0], ra: [-10, 0, 0] },
-    B: { root: [0, 0.5, 0, -88, 0, 0], lh: [-4, 0, 6], rh: [-4, 0, -6], lk: [92, 0, 0], rk: [92, 0, 0], la: [0, 0, 0], ra: [0, 0, 0] }, musc: ["glutes", "hams"] },
-  extension_cuad: { cam: "side", eq: ["seat", "legpad"], hold: "none", root: [0, SIT, 0, -6, 0, 0], base: { lh: [-84, 0, 4], rh: [-84, 0, -4], ls: [10, 0, 14], rs: [10, 0, -14], le: [-30, 0, 0], re: [-30, 0, 0] },
-    A: { lk: [88, 0, 0], rk: [88, 0, 0] }, B: { lk: [6, 0, 0], rk: [6, 0, 0] }, musc: ["quads"] },
-  curl_femoral: { cam: "side", eq: ["seat", "legpad"], hold: "none", root: [0, SIT, 0, -6, 0, 0], base: { lh: [-84, 0, 4], rh: [-84, 0, -4], ls: [10, 0, 14], rs: [10, 0, -14], le: [-30, 0, 0], re: [-30, 0, 0] },
-    A: { lk: [6, 0, 0], rk: [6, 0, 0] }, B: { lk: [100, 0, 0], rk: [100, 0, 0] }, musc: ["hams", "calves"] },
-  gemelos: { cam: "side", eq: ["step"], hold: "db", root: [0, STAND + 0.1, 0, 0, 0, 0], base: { ls: [0, 0, 8], rs: [0, 0, -8] },
-    A: { root: [0, STAND + 0.08, 0], la: [-18, 0, 0], ra: [-18, 0, 0] }, B: { root: [0, STAND + 0.2, 0], la: [38, 0, 0], ra: [38, 0, 0] }, musc: ["calves"] },
-  press_militar: { cam: "front", eq: ["seat"], hold: "db", root: [0, SIT, 0, 0, 0, 0], base: { ...seatLegs, ltw: 90, rtw: -90 },
-    A: { ls: [0, 0, 84], rs: [0, 0, -84], le: [-95, 0, 0], re: [-95, 0, 0] }, B: { ls: [0, 0, 165], rs: [0, 0, -165], le: [-8, 0, 0], re: [-8, 0, 0] }, musc: ["delts", "triceps"] },
-  laterales: { cam: "front", eq: [], hold: "db", root: [0, STAND, 0, 4, 0, 0],
-    A: { ls: [0, 0, 12], rs: [0, 0, -12], le: [-12, 0, 0], re: [-12, 0, 0] }, B: { ls: [0, 0, 86], rs: [0, 0, -86], le: [-12, 0, 0], re: [-12, 0, 0] }, musc: ["delts"] },
-  face_pull: { cam: "three", eq: ["cableTop:0,1.65,1.1"], hold: "rope", root: [0, STAND, 0, -4, 0, 0], base: { lh: [-12, 0, 3], rh: [10, 0, -3], lk: [8, 0, 0], rk: [4, 0, 0] },
-    A: { ls: [-85, 0, 10], rs: [-85, 0, -10], le: [-6, 0, 0], re: [-6, 0, 0] }, B: { ls: [0, 32, 88], rs: [0, -32, -88], le: [-95, 0, 0], re: [-95, 0, 0], ltw: 90, rtw: -90 }, musc: ["delts", "traps"] },
-  encogimientos: { cam: "front", eq: [], hold: "db", root: [0, STAND, 0, 0, 0, 0], base: { ls: [0, 0, 7], rs: [0, 0, -7] },
-    A: { sh: 0 }, B: { sh: 0.055 }, musc: ["traps"] },
-  curl_muneca: { cam: "side", eq: ["seat"], hold: "db", root: [0, SIT, 0, 20, 0, 0], base: { ...seatLegs, ls: [-30, 0, 8], rs: [-30, 0, -8], le: [-70, 0, 0], re: [-70, 0, 0] },
-    A: { lw: [40, 0, 0], rw: [40, 0, 0] }, B: { lw: [-45, 0, 0], rw: [-45, 0, 0] }, musc: ["forearm"] },
-  curl_muneca_inv: { cam: "side", eq: ["seat"], hold: "db", root: [0, SIT, 0, 20, 0, 0], base: { ...seatLegs, ls: [-30, 0, 8], rs: [-30, 0, -8], le: [-70, 0, 0], re: [-70, 0, 0] },
-    A: { lw: [-40, 0, 0], rw: [-40, 0, 0] }, B: { lw: [45, 0, 0], rw: [45, 0, 0] }, musc: ["forearm"] },
-  curl_inverso: { cam: "three", eq: [], hold: "bar", root: [0, STAND, 0, 0, 0, 0],
-    A: { ls: [0, 0, 8], rs: [0, 0, -8], le: [-6, 0, 0], re: [-6, 0, 0] }, B: { ls: [-10, 0, 8], rs: [-10, 0, -8], le: [-125, 0, 0], re: [-125, 0, 0] }, musc: ["forearm", "biceps"] },
-  crunch_declinado: { cam: "side", eq: ["decline:20", "roller:0,0.76,0.78"], hold: "none", root: [0, 0.58, 0.1, -110, 0, 0], base: { lh: [-40, 0, 6], rh: [-40, 0, -6], lk: [100, 0, 0], rk: [100, 0, 0], ls: [-150, 0, 40], rs: [-150, 0, -40], le: [-130, 0, 0], re: [-130, 0, 0] },
-    A: { sp: [0, 0, 0], ch: [0, 0, 0] }, B: { sp: [32, 0, 0], ch: [26, 0, 0], nk: [15, 0, 0] }, musc: ["abs"] },
-  elev_piernas_banco: { cam: "side", eq: ["bench"], hold: "none", root: [0, 0.56, -0.15, -90, 0, 0], base: { ls: [-175, 0, 20], rs: [-175, 0, -20], le: [-40, 0, 0], re: [-40, 0, 0] },
-    A: { lh: [8, 0, 3], rh: [8, 0, -3], lk: [6, 0, 0], rk: [6, 0, 0] }, B: { lh: [-88, 0, 3], rh: [-88, 0, -3], lk: [10, 0, 0], rk: [10, 0, 0] }, musc: ["abs"] },
-  elev_piernas: { cam: "three", eq: ["pullup"], hold: "none", root: [0, 1.06, 0, 0, 0, 0], base: { ls: [-178, 0, 12], rs: [-178, 0, -12], le: [0, 0, 0], re: [0, 0, 0] },
-    A: { lh: [-4, 0, 3], rh: [-4, 0, -3], lk: [8, 0, 0], rk: [8, 0, 0] }, B: { lh: [-95, 0, 3], rh: [-95, 0, -3], lk: [60, 0, 0], rk: [60, 0, 0] }, musc: ["abs"] },
+  press_inclinado: { cam: "side", eq: ["incline:35"], hold: "db", at: [0, 0.56, 0.02], root: [-55], base: { hip: [42, 6, 0], kn: [95], grip: 1 },
+    A: { arm: [12, 72, 0, 0], el: 100, sup: -40 }, B: { arm: [86, 14, 0, 0], el: 6, sup: -40 }, musc: ["chest", "shoulders", "triceps"] },
+  press_banca: { cam: "side", eq: ["bench"], hold: "bar", at: [0, 0.56, 0.2], root: [-90], base: { hip: [-18, 10, 0], kn: [88], an: 10, grip: 1, sup: -120 },
+    A: { arm: [10, 75, 0, 0], el: 95 }, B: { arm: [88, 16, 0, 0], el: 4 }, musc: ["chest", "triceps", "shoulders"] },
+  peck_deck: { cam: "front", eq: ["seat"], hold: "handles", at: SITAT, base: { ...SEAT, grip: 1, sup: -80 },
+    A: { arm: [0, 82, -12, 0], el: 25 }, B: { arm: [0, 82, 80, 0], el: 25 }, musc: ["chest"] },
+  ext_overhead: { cam: "side", eq: ["cableLow:0,0.3,-0.7"], hold: "rope", floor: 0, root: [10], base: { hipR: [-14, 3, 0], hipL: [10, 3, 0], knL: [8], knR: [4], grip: 1, sup: -80 },
+    A: { arm: [168, 6, 0, 0], el: 125 }, B: { arm: [165, 6, 0, 0], el: 6 }, musc: ["triceps"] },
+  pushdown: { cam: "side", eq: ["cableTop:0,2.15,0.42"], hold: "cbar", floor: 0, base: { pv: 10, hip: [4, 3, 0], kn: [8], grip: 1, sup: -150 },
+    A: { arm: [16, 6, 0, 0], el: 105 }, B: { arm: [4, 6, 0, 0], el: 4 }, musc: ["triceps"] },
+  fondos: { cam: "side", eq: ["dipbars"], hold: "none", grip: [1.15, 0.05], base: { pv: 12, hip: [22, 3, 0], kn: [80], grip: 1, sup: -80 },
+    A: { arm: [-58, 14, 0, 0], el: 85 }, B: { arm: [-10, 14, 0, 0], el: 4 }, musc: ["triceps", "chest"] },
+  caminadora: { cam: "side", eq: ["treadmill"], hold: "none", floor: 0.11, period: 0.9, base: { pv: 6, grip: 0.4, sup: -80 },
+    A: { hipL: [30, 0, 0], hipR: [-22, 0, 0], knL: [20], knR: [60], anL: 5, anR: -20, armL: [-30, 6, 0, 0], armR: [30, 6, 0, 0], elL: 80, elR: 90 },
+    B: { hipL: [-22, 0, 0], hipR: [30, 0, 0], knL: [60], knR: [20], anL: -20, anR: 5, armL: [30, 6, 0, 0], armR: [-30, 6, 0, 0], elL: 90, elR: 80 }, musc: ["quads", "calves", "glutes", "hamstrings"] },
+  jalon: { cam: "front", eq: ["seat", "cableTop:0,2.3,0.05"], hold: "lbar", at: SITAT, root: [-8], base: { ...SEAT, grip: 1, sup: -150 },
+    A: { arm: [0, 162, 0, 0], el: 4 }, B: { arm: [0, 80, 0, 0], el: 105, armR: [0, 80, 0, 0] }, musc: ["lats", "biceps", "upper_back"] },
+  remo_polea: { cam: "side", eq: ["floorseat", "cableLow:0,0.45,1.15"], hold: "handles", at: [0, 0.5, 0], base: { hip: [80, 6, 0], kn: [22], an: 5, grip: 1, sup: -80 },
+    A: { sp: 30, pv: 12, arm: [80, 8, 0, 0], el: 4 }, B: { sp: -6, pv: -6, arm: [-28, 10, 0, 0], el: 100, sc: [-15, 0, 0] }, musc: ["lats", "upper_back", "traps", "biceps"] },
+  pullover_polea: { cam: "side", eq: ["cableTop:0,2.2,0.75"], hold: "cbar", floor: 0, base: { pv: 28, hip: [24, 3, 0], kn: [12], grip: 1, sup: -150 },
+    A: { arm: [150, 8, 0, 0], el: 10 }, B: { arm: [12, 8, 0, 0], el: 8 }, musc: ["lats"] },
+  curl_inclinado: { cam: "side", eq: ["incline:45"], hold: "db", at: [0, 0.56, 0.02], root: [-45], base: { hip: [45, 6, 0], kn: [92], grip: 1, sup: 0 },
+    A: { arm: [-40, 6, 0, 0], el: 4 }, B: { arm: [-40, 6, 0, 0], el: 128 }, musc: ["biceps"] },
+  curl_predicador: { cam: "side", eq: ["seat", "preacher"], hold: "cbar", at: SITAT, base: { ...SEAT, sp: 14, grip: 1, sup: 0 },
+    A: { arm: [52, 10, 0, 0], el: 18 }, B: { arm: [52, 10, 0, 0], el: 122 }, musc: ["biceps"] },
+  curl_martillo: { cam: "three", eq: [], hold: "db", floor: 0, base: { grip: 1, sup: -85 },
+    A: { arm: [0, 2, 0, 0], el: 5 }, B: { arm: [6, 2, 0, 0], el: 130 }, musc: ["biceps", "forearm_flexors"] },
+  sentadilla: { cam: "three", eq: [], hold: "backbar", floor: 0, base: { arm: [0, 58, -52, 40], el: 120, sup: -150, grip: 1, hip: [0, 8, 0], an: 0 },
+    A: {}, B: { pv: 38, hip: [108, 12, 0], kn: [118], an: 28, sp: 8 }, musc: ["quads", "glutes"] },
+  rumano: { cam: "side", eq: [], hold: "bar", floor: 0, base: { grip: 1, sup: -150, arm: [0, 4, 0, 0] },
+    A: {}, B: { pv: 62, hip: [56, 0, 0], kn: [16], arm: [52, 4, 0, 0], sp: 6 }, musc: ["hamstrings", "glutes", "lower_back"] },
+  hip_thrust: { cam: "side", eq: ["benchside"], hold: "hipbar", base: { arm: [22, 24, 0, 0], el: 25, grip: 1, sup: -150 },
+    A: { at: [0, 0.27, 0.05], root: [-60], hip: [62, 8, 0], kn: [78], an: 5 }, B: { at: [0, 0.5, 0], root: [-88], hip: [-2, 8, 0], kn: [92], an: 0 }, musc: ["glutes", "hamstrings"] },
+  extension_cuad: { cam: "side", eq: ["seat", "legpad"], hold: "none", at: SITAT, base: { hip: [86, 4, 0], arm: [-10, 18, 0, 0], el: 30, grip: 0.8, sup: -80 },
+    A: { kn: [88] }, B: { kn: [6] }, musc: ["quads"] },
+  curl_femoral: { cam: "side", eq: ["seat", "legpad"], hold: "none", at: SITAT, base: { hip: [86, 4, 0], arm: [-10, 18, 0, 0], el: 30, grip: 0.8, sup: -80 },
+    A: { kn: [6] }, B: { kn: [100] }, musc: ["hamstrings", "calves"] },
+  gemelos: { cam: "side", eq: ["step"], hold: "db", floor: 0.12, base: { grip: 1, sup: -85, arm: [0, 2, 0, 0] },
+    A: { an: 15 }, B: { an: -38 }, musc: ["calves"] },
+  press_militar: { cam: "front", eq: ["seat"], hold: "db", at: SITAT, base: { ...SEAT, grip: 1, sup: 0 },
+    A: { arm: [0, 84, 0, 90], el: 95 }, B: { arm: [0, 165, 0, 20], el: 8 }, musc: ["shoulders", "triceps"] },
+  laterales: { cam: "front", eq: [], hold: "db", floor: 0, base: { grip: 1, sup: -85, pv: 4 },
+    A: { arm: [4, 4, 0, 0], el: 12 }, B: { arm: [4, 84, 0, 0], el: 12 }, musc: ["shoulders"] },
+  face_pull: { cam: "three", eq: ["cableTop:0,1.62,1.1"], hold: "rope", floor: 0, root: [-4], base: { hipR: [-12, 3, 0], hipL: [10, 3, 0], knL: [6], knR: [4], grip: 1, sup: -85 },
+    A: { arm: [85, 8, 0, 0], el: 6 }, B: { arm: [0, 85, -10, 90], el: 100, sc: [-12, 0, 0] }, musc: ["shoulders", "upper_back", "traps"] },
+  encogimientos: { cam: "front", eq: [], hold: "db", floor: 0, base: { grip: 1, sup: -85, arm: [0, 3, 0, 0] },
+    A: { sc: [0, 0, 0] }, B: { sc: [0, 24, 0] }, musc: ["traps"] },
+  curl_muneca: { cam: "side", eq: ["seat"], hold: "db", at: SITAT, base: { ...SEAT, sp: 25, pv: 10, arm: [32, 12, 0, 0], el: 78, sup: 0, grip: 1 },
+    A: { wr: [-45, 0] }, B: { wr: [50, 0] }, musc: ["forearm_flexors"] },
+  curl_muneca_inv: { cam: "side", eq: ["seat"], hold: "db", at: SITAT, base: { ...SEAT, sp: 25, pv: 10, arm: [32, 12, 0, 0], el: 78, sup: -165, grip: 1 },
+    A: { wr: [45, 0] }, B: { wr: [-50, 0] }, musc: ["forearm_extensors"] },
+  curl_inverso: { cam: "three", eq: [], hold: "bar", floor: 0, base: { grip: 1, sup: -155, arm: [0, 6, 0, 0] },
+    A: { el: 5 }, B: { arm: [8, 6, 0, 0], el: 125 }, musc: ["forearm_extensors", "biceps"] },
+  crunch_declinado: { cam: "side", eq: ["decline:20", "roller:0,0.76,0.78"], hold: "none", at: [0, 0.58, 0.1], root: [-110], base: { hip: [42, 6, 0], kn: [100], arm: [150, 40, 0, 0], el: 125, grip: 0.4, sup: -80 },
+    A: {}, B: { sp: 60, pv: 22, nk: 20 }, musc: ["abs", "obliques"] },
+  elev_piernas_banco: { cam: "side", eq: ["bench"], hold: "none", at: [0, 0.56, -0.15], root: [-90], base: { arm: [172, 20, 0, 0], el: 20, grip: 1, sup: -80 },
+    A: { hip: [4, 3, 0], kn: [6] }, B: { hip: [88, 3, 0], kn: [10] }, musc: ["abs", "hip_flexors"] },
+  elev_piernas: { cam: "three", eq: ["pullup"], hold: "none", grip: [2.22, 0], base: { arm: [178, 10, 0, 0], el: 0, grip: 1, sup: -150 },
+    A: { hip: [4, 3, 0], kn: [8] }, B: { hip: [96, 3, 0], kn: [55] }, musc: ["abs", "hip_flexors"] },
 };
-// Músculos de la app (gym-data.js) → volúmenes del maniquí.
-const MUSC3D = { pecho: ["pecs"], pecho_sup: ["pecs"], triceps: ["triceps"], biceps: ["biceps"], hombro_ant: ["delts"], hombro_lat: ["delts"], hombro_post: ["delts"],
-  dorsal: ["lats"], trapecio: ["traps"], braquial: ["biceps"], antebrazo: ["forearm"], cuadriceps: ["quads"], isquios: ["hams"], gluteos: ["glutes"], gemelos: ["calves"],
-  abdomen: ["abs"], cardio: ["quads", "calves"] };
+// Músculos de la app (gym-data.js) → grupos del modelo.
+const MUSC3D = { pecho: ["chest"], pecho_sup: ["chest"], triceps: ["triceps"], biceps: ["biceps"], hombro_ant: ["shoulders"], hombro_lat: ["shoulders"], hombro_post: ["shoulders"],
+  dorsal: ["lats", "upper_back"], trapecio: ["traps"], braquial: ["biceps"], antebrazo: ["forearm_flexors", "forearm_extensors"], cuadriceps: ["quads"], isquios: ["hamstrings"],
+  gluteos: ["glutes"], gemelos: ["calves"], abdomen: ["abs", "obliques"], cardio: ["quads", "calves", "glutes", "hamstrings"] };
 
-/* ---------- Construcción ---------- */
-let renderer, scene, camera, fig, mats, eqCache = {}, ready = null;
-function limb(len, r1, r2, n = 18) {
-  const pts = [];
-  for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI / 2; pts.push(new T.Vector2(Math.sin(a) * r1 + 1e-4, Math.cos(a) * r1)); }
-  for (let i = 1; i < 8; i++) { const t = i / 8, r = r1 + (r2 - r1) * t + Math.sin(t * Math.PI) * (r1 * 0.12); pts.push(new T.Vector2(r, -len * t)); }
-  for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI / 2; pts.push(new T.Vector2(Math.cos(a) * r2 + 1e-4, -len - Math.sin(a) * r2)); }
-  return new T.LatheGeometry(pts.reverse().map(p => p).reverse(), n);
-}
-const mesh = (g, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(r[0] * D, r[1] * D, r[2] * D); return o; };
-const grp = (parent, p = [0, 0, 0], order = "XYZ") => { const g = new T.Group(); g.position.set(...p); g.rotation.order = order; parent?.add(g); return g; };
-function build() {
-  const body = new T.MeshStandardMaterial({ color: 0xC9C8D0, roughness: 0.42, metalness: 0.04 });
-  const muscle = new T.MeshStandardMaterial({ color: 0xBEBDC6, roughness: 0.38, metalness: 0.04 });
-  const glow = new T.MeshStandardMaterial({ color: 0xB794FF, emissive: 0x7C4DFF, emissiveIntensity: 0.9, roughness: 0.3, metalness: 0 });
-  const halo = new T.MeshBasicMaterial({ color: 0x9B6BFF, transparent: true, opacity: 0.28, blending: T.AdditiveBlending, depthWrite: false, side: T.BackSide });
-  const metal = new T.MeshStandardMaterial({ color: 0x8E8D97, roughness: 0.25, metalness: 0.85 });
-  const dark = new T.MeshStandardMaterial({ color: 0x3A3942, roughness: 0.6, metalness: 0.3 });
-  const pad = new T.MeshStandardMaterial({ color: 0x24232A, roughness: 0.75, metalness: 0.05 });
-  const cable = new T.LineBasicMaterial({ color: 0xBFBEC8 });
-  mats = { body, muscle, glow, halo, metal, dark, pad, cable };
-  const sph = new T.SphereGeometry(1, 28, 20);
-  const f = { muscles: {} };
-  const addM = (name, parent, p, s, r) => { const m = mesh(sph, muscle, p, s, r); parent.add(m); const h = mesh(sph, halo, p, s.map(v => v * 1.32), r); h.visible = false; parent.add(h); (f.muscles[name] = f.muscles[name] || []).push([m, h]); };
-  f.root = grp(null, [0, STAND, 0], "XYZ");
-  // Pelvis y tronco
-  f.pelvis = grp(f.root);
-  f.pelvis.add(mesh(sph, body, [0, -0.02, 0], [0.155, 0.11, 0.1]));
-  f.spine = grp(f.pelvis, [0, 0.06, 0]);
-  f.spine.add(mesh(limb(0.16, 0.125, 0.135), body, [0, 0.17, 0], [1, 1, 0.72], [180, 0, 0]));
-  f.chest = grp(f.spine, [0, 0.19, 0]);
-  f.chest.add(mesh(sph, body, [0, 0.12, 0], [0.175, 0.16, 0.115]));
-  f.chest.add(mesh(sph, body, [0, 0.22, -0.01], [0.2, 0.06, 0.1]));
-  f.neck = grp(f.chest, [0, 0.27, 0]);
-  f.neck.add(mesh(limb(0.07, 0.045, 0.05), body, [0, 0.07, 0], [1, 1, 1], [180, 0, 0]));
-  f.head = grp(f.neck, [0, 0.1, 0]);
-  f.head.add(mesh(sph, body, [0, 0.07, 0.01], [0.088, 0.112, 0.1]));
-  addM("pecs", f.chest, [0.07, 0.15, 0.085], [0.078, 0.06, 0.035], [0, 10, -8]); addM("pecs", f.chest, [-0.07, 0.15, 0.085], [0.078, 0.06, 0.035], [0, -10, 8]);
-  addM("abs", f.spine, [0, 0.09, 0.08], [0.075, 0.12, 0.03]);
-  addM("lats", f.chest, [0.12, 0.08, -0.03], [0.05, 0.12, 0.07], [0, 0, 10]); addM("lats", f.chest, [-0.12, 0.08, -0.03], [0.05, 0.12, 0.07], [0, 0, -10]);
-  addM("traps", f.chest, [0, 0.25, -0.05], [0.13, 0.045, 0.06]);
-  addM("glutes", f.pelvis, [0.065, -0.05, -0.07], [0.07, 0.075, 0.05]); addM("glutes", f.pelvis, [-0.065, -0.05, -0.07], [0.07, 0.075, 0.05]);
-  // Brazos
-  for (const s of [1, -1]) {
-    const k = s > 0 ? "l" : "r";
-    const lift = grp(f.chest, [0, 0, 0]); f[k + "lift"] = lift;
-    const sh = grp(lift, [0.205 * s, 0.22, -0.01], "YZX"); f[k + "s"] = sh;
-    const tw = grp(sh); f[k + "tw"] = tw;
-    tw.add(mesh(limb(0.27, 0.05, 0.04), body));
-    addM("delts", tw, [0.005 * s, -0.035, 0], [0.065, 0.075, 0.068]);
-    addM("biceps", tw, [0, -0.14, 0.028], [0.04, 0.085, 0.04]);
-    addM("triceps", tw, [0, -0.13, -0.03], [0.043, 0.095, 0.04]);
-    const el = grp(tw, [0, -0.28, 0]); f[k + "e"] = el;
-    el.add(mesh(limb(0.25, 0.04, 0.03), body));
-    addM("forearm", el, [0, -0.08, 0.005], [0.043, 0.095, 0.042]);
-    const wr = grp(el, [0, -0.26, 0]); f[k + "w"] = wr;
-    wr.add(mesh(sph, body, [0, -0.045, 0.005], [0.032, 0.055, 0.022]));
-    f[k + "hand"] = grp(wr, [0, -0.06, 0.012]);
-    // Piernas
-    const hip = grp(f.pelvis, [0.09 * s, -0.07, 0]); f[k + "h"] = hip;
-    hip.add(mesh(limb(0.43, 0.075, 0.05), body));
-    addM("quads", hip, [0, -0.2, 0.035], [0.068, 0.17, 0.05]);
-    addM("hams", hip, [0, -0.22, -0.035], [0.06, 0.16, 0.048]);
-    const kn = grp(hip, [0, -0.44, 0]); f[k + "k"] = kn;
-    kn.add(mesh(limb(0.41, 0.05, 0.035), body));
-    addM("calves", kn, [0, -0.12, -0.03], [0.045, 0.1, 0.045]);
-    const an = grp(kn, [0, -0.43, 0]); f[k + "a"] = an;
-    an.add(mesh(sph, body, [0, -0.025, 0.06], [0.045, 0.03, 0.11]));
+/* ---------- Ángulos con nombre → articulaciones ---------- */
+const SIDES = [["r", "R"], ["l", "L"]];
+function expand(p) {
+  const o = {}, put = (j, d, v) => { if (v == null) return; (o[j] = o[j] || {})[d] = v; };
+  for (const [s, S] of SIDES) {
+    const g = k => p[k + S] ?? p[k];
+    const arm = g("arm"); if (arm) ["flexion", "abduction", "horizontal", "rotation"].forEach((d, i) => put("upper_arm_" + s, d, arm[i]));
+    put("forearm_" + s, "flexion", g("el")); put("radius_" + s, "supination", g("sup"));
+    const wr = g("wr"); if (wr) { put("hand_" + s, "flexion", wr[0]); put("hand_" + s, "deviation", wr[1]); }
+    const hip = g("hip"); if (hip) ["flexion", "abduction", "rotation"].forEach((d, i) => put("thigh_" + s, d, hip[i]));
+    const kn = g("kn"); if (kn) { put("shin_" + s, "flexion", kn[0]); put("shin_" + s, "rotation", kn[1]); }
+    put("foot_" + s, "dorsiflexion", g("an"));
+    const sc = g("sc"); if (sc) ["protraction", "elevation", "upward"].forEach((d, i) => put("scapula_" + s, d, sc[i]));
+    const gr = g("grip"); if (gr != null) {
+      for (const f of ["index", "middle", "ring", "little"]) { put(f + "_01_" + s, "flexion", 55 * gr); put(f + "_02_" + s, "flexion", 75 * gr); put(f + "_03_" + s, "flexion", 45 * gr); }
+      put("thumb_01_" + s, "flexion", 20 * gr); put("thumb_02_" + s, "flexion", 35 * gr); put("thumb_03_" + s, "flexion", 30 * gr);
+    }
   }
-  // Equipo de mano
-  const dbGeo = () => { const g = new T.Group(); g.add(mesh(new T.CylinderGeometry(0.014, 0.014, 0.2, 12), metal, [0, 0, 0], [1, 1, 1], [0, 0, 90])); for (const x of [-0.085, 0.085]) g.add(mesh(new T.CylinderGeometry(0.05, 0.05, 0.05, 20), dark, [x, 0, 0], [1, 1, 1], [0, 0, 90])); return g; };
-  f.dbL = dbGeo(); f.dbR = dbGeo(); f.lhand.add(f.dbL); f.rhand.add(f.dbR);
-  f.bar = new T.Group(); f.bar.add(mesh(new T.CylinderGeometry(0.014, 0.014, 1.5, 12), metal, [0, 0, 0], [1, 1, 1], [0, 0, 90]));
-  for (const x of [-0.62, 0.62]) f.bar.add(mesh(new T.CylinderGeometry(0.17, 0.17, 0.05, 28), dark, [x, 0, 0], [1, 1, 1], [0, 0, 90]));
-  f.handle = new T.Group(); f.handle.add(mesh(new T.CylinderGeometry(0.012, 0.012, 0.6, 10), metal, [0, 0, 0], [1, 1, 1], [0, 0, 90]));
-  f.cbar = new T.Group(); f.cbar.add(mesh(new T.CylinderGeometry(0.014, 0.014, 0.62, 12), metal, [0, 0, 0], [1, 1, 1], [0, 0, 90]));
-  for (const x of [-0.31, 0.31]) f.cbar.add(mesh(new T.SphereGeometry(0.02, 10, 8), dark, [x, 0, 0]));
-  f.lbar = new T.Group(); for (const s of [-1, 1]) { f.lbar.add(mesh(new T.CylinderGeometry(0.014, 0.014, 0.36, 12), metal, [0.2 * s, 0, 0], [1, 1, 1], [0, 0, 90])); f.lbar.add(mesh(new T.CylinderGeometry(0.014, 0.014, 0.22, 12), metal, [0.46 * s, -0.035, 0], [1, 1, 1], [0, 0, 90 - 18 * s])); f.lbar.add(mesh(new T.CylinderGeometry(0.02, 0.02, 0.12, 12), pad, [0.52 * s, -0.055, 0], [1, 1, 1], [0, 0, 90 - 18 * s])); }
-  f.rope = new T.Group(); for (const x of [-0.06, 0.06]) f.rope.add(mesh(new T.CylinderGeometry(0.016, 0.016, 0.22, 10), pad, [x, -0.05, 0], [1, 1, 1], [0, 0, x > 0 ? 20 : -20]));
-  const lineGeo = new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3(0, 1, 0)]);
-  f.cable = new T.Line(lineGeo, cable); f.cable2 = new T.Line(lineGeo.clone(), cable);
-  return f;
+  if (p.sp) for (let i = 1; i <= 5; i++) put("spine_0" + i, "flexion", p.sp / 5);
+  if (p.nk) for (const j of ["neck_01", "neck_02", "head"]) put(j, "flexion", p.nk / 3);
+  put("pelvis", "flexion", p.pv);
+  if (p.root) ["flexion", "side_bend", "rotation"].forEach((d, i) => put("root", d, p.root[i]));
+  return o;
 }
-// Máquinas y bancos (en coordenadas del mundo, piso en y = 0).
+const ease = t => 0.5 - 0.5 * Math.cos(t * Math.PI);
+function mixPose(a, b, t) {
+  const o = {};
+  for (const j of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    o[j] = {}; const x = a[j] || {}, y = b[j] || {};
+    for (const d of new Set([...Object.keys(x), ...Object.keys(y)])) o[j][d] = (x[d] ?? 0) + ((y[d] ?? 0) - (x[d] ?? 0)) * t;
+  }
+  return o;
+}
+const lerp3 = (a, b, t) => a && b ? a.map((v, i) => v + (b[i] - v) * t) : a || b;
+
+/* ---------- Escena ---------- */
+let renderer, scene, camera, meta, bones = {}, meshes = [], figure, mats, pal, emi, eqCache = {}, fig = {}, ready = null;
+const v3 = (a) => new T.Vector3(a[0], a[1], a[2]);
+const mesh = (g, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => { const o = new T.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(r[0] * D, r[1] * D, r[2] * D); return o; };
+
+function palette() {
+  const { cells, cellPixels, rows, width, height, shadeMin } = meta.palette;
+  const mk = () => { const data = new Uint8Array(width * height * 4); const t = new T.DataTexture(data, width, height, T.RGBAFormat); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false; return t; };
+  pal = mk(); emi = mk();
+  const paint = (tex, cell, [r, g, b], floor = shadeMin) => {
+    for (let row = 0; row < rows; row++) { const f = floor + (1 - floor) * (row / (rows - 1));
+      for (let p = 0; p < cellPixels; p++) tex.image.data.set([Math.round(r * f), Math.round(g * f), Math.round(b * f), 255], (row * width + cell * cellPixels + p) * 4); }
+    tex.needsUpdate = true;
+  };
+  pal.paint = (c, rgb, fl) => paint(pal, c, rgb, fl); emi.paint = (c, rgb) => paint(emi, c, rgb, 0.55);
+  pal.base = () => { for (let c = 0; c < cells; c++) { pal.paint(c, [204, 204, 211]); emi.paint(c, [0, 0, 0]); } };
+}
+let lit = "";
+function highlight(groups) {
+  const key = groups.join(","); if (key === lit) return; lit = key;
+  pal.base();
+  const on = new Set(groups.flatMap(g => meta.groups[g] || []));
+  for (const c of [...on]) (meta.surface[c] || []).forEach(x => on.add(x));
+  for (const p of meta.patches) if (p.cells.some(c => on.has(c))) on.add(p.cell);
+  for (const c of on) { pal.paint(c, [168, 120, 255]); emi.paint(c, [120, 60, 255]); }
+}
+
+function build(gltf) {
+  figure = gltf.scene; scene.add(figure);
+  figure.traverse(o => {
+    if (o.isBone) bones[o.name] = o;
+    if (o.isSkinnedMesh || o.isMesh) { o.frustumCulled = false; o.material = mats.skin; meshes.push(o); }
+  });
+  for (const [n, b] of Object.entries(bones)) { b.userData.rest = b.position.clone(); }
+  // Mancuernas en las manos (siguen al hueso de la mano).
+  const dbGeo = () => { const g = new T.Group(); g.add(mesh(new T.CylinderGeometry(0.014, 0.014, 0.2, 12), mats.metal, [0, 0, 0], [1, 1, 1], [0, 0, 90])); for (const x of [-0.085, 0.085]) g.add(mesh(new T.CylinderGeometry(0.05, 0.05, 0.05, 20), mats.dark, [x, 0, 0], [1, 1, 1], [0, 0, 90])); return g; };
+  for (const s of ["r", "l"]) {
+    const h = bones["hand_" + s], m = bones["middle_01_" + s], w = meta.joints["hand_" + s].pos, k = meta.joints["middle_01_" + s].pos;
+    const d = dbGeo(); d.position.set((k[0] - w[0]) * 0.75 + (s === "r" ? 0.012 : -0.012), (k[1] - w[1]) * 0.75, (k[2] - w[2]) * 0.75 + 0.022); h.add(d); fig["db" + s] = d;
+  }
+}
 function equipment(key) {
   if (eqCache[key]) return eqCache[key];
   const g = new T.Group(), { metal, dark, pad } = mats, box = (w, h, d, p, m = pad, r = [0, 0, 0]) => g.add(mesh(new T.BoxGeometry(w, h, d), m, p, [1, 1, 1], r));
@@ -190,87 +182,130 @@ function equipment(key) {
   if (name === "cableTop" || name === "cableLow") { const [x, y, z] = arg.split(",").map(Number); post(x - 0.0, z + (z > 0 ? 0.12 : -0.12), Math.max(y + 0.15, 2.3)); g.children.at(-1).userData.nofit = true; g.add(mesh(new T.TorusGeometry(0.05, 0.012, 8, 20), metal, [x, y, z], [1, 1, 1], [0, 90, 0])); g.userData.pulley = [x, y, z]; }
   g.visible = false; scene.add(g); eqCache[key] = g; return g;
 }
+
 function init(THREE) {
   T = THREE;
   const cv = document.createElement("canvas");
   renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(1); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.setPixelRatio(1); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.outputColorSpace = T.SRGBColorSpace;
   scene = new T.Scene();
-  camera = new T.PerspectiveCamera(30, 1.2, 0.1, 30);
-  scene.add(new T.HemisphereLight(0xffffff, 0x2a2833, 0.9));
-  const key = new T.DirectionalLight(0xffffff, 2.2); key.position.set(2.5, 4, 3); scene.add(key);
-  const rim = new T.DirectionalLight(0xC7B5FF, 2.4); rim.position.set(-3, 2.5, -3); scene.add(rim);
-  const fill = new T.DirectionalLight(0xffffff, 0.5); fill.position.set(-2, 1, 3); scene.add(fill);
-  fig = build(); scene.add(fig.root);
-  // Sombra suave en el piso
+  camera = new T.PerspectiveCamera(30, 1.2, 0.05, 30);
+  scene.add(new T.HemisphereLight(0xffffff, 0x2a2833, 1.0));
+  const key = new T.DirectionalLight(0xffffff, 2.4); key.position.set(2.5, 4, 3); scene.add(key);
+  const rim = new T.DirectionalLight(0xC7B5FF, 2.6); rim.position.set(-3, 2.5, -3); scene.add(rim);
+  const fill = new T.DirectionalLight(0xffffff, 0.6); fill.position.set(-2, 1, 3); scene.add(fill);
+  palette();
+  mats = {
+    skin: new T.MeshStandardMaterial({ map: pal, emissiveMap: emi, emissive: 0xffffff, emissiveIntensity: 0.8, roughness: 0.5, metalness: 0.05, side: T.DoubleSide }),
+    metal: new T.MeshStandardMaterial({ color: 0x8E8D97, roughness: 0.25, metalness: 0.85 }),
+    dark: new T.MeshStandardMaterial({ color: 0x3A3942, roughness: 0.6, metalness: 0.3 }),
+    pad: new T.MeshStandardMaterial({ color: 0x24232A, roughness: 0.75, metalness: 0.05 }),
+    cable: new T.LineBasicMaterial({ color: 0xBFBEC8 }),
+  };
+  const { metal, dark, pad } = mats;
+  fig.bar = new T.Group(); fig.bar.add(mesh(new T.CylinderGeometry(0.014, 0.014, 1.5, 12), metal, [0, 0, 0], [1, 1, 1], [0, 0, 90]));
+  for (const x of [-0.62, 0.62]) fig.bar.add(mesh(new T.CylinderGeometry(0.17, 0.17, 0.05, 28), dark, [x, 0, 0], [1, 1, 1], [0, 0, 90]));
+  fig.cbar = new T.Group(); fig.cbar.add(mesh(new T.CylinderGeometry(0.014, 0.014, 0.62, 12), metal, [0, 0, 0], [1, 1, 1], [0, 0, 90]));
+  fig.lbar = new T.Group(); for (const s of [-1, 1]) { fig.lbar.add(mesh(new T.CylinderGeometry(0.014, 0.014, 0.36, 12), metal, [0.2 * s, 0, 0], [1, 1, 1], [0, 0, 90])); fig.lbar.add(mesh(new T.CylinderGeometry(0.014, 0.014, 0.22, 12), metal, [0.46 * s, -0.035, 0], [1, 1, 1], [0, 0, 90 - 18 * s])); }
+  fig.handle = new T.Group(); fig.handle.add(mesh(new T.CylinderGeometry(0.012, 0.012, 0.6, 10), metal, [0, 0, 0], [1, 1, 1], [0, 0, 90]));
+  fig.rope = new T.Group(); for (const x of [-0.06, 0.06]) fig.rope.add(mesh(new T.CylinderGeometry(0.016, 0.016, 0.22, 10), pad, [x, -0.05, 0], [1, 1, 1], [0, 0, x > 0 ? 20 : -20]));
+  const lineGeo = new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3(0, 1, 0)]);
+  fig.cable = new T.Line(lineGeo, mats.cable); fig.cable2 = new T.Line(lineGeo.clone(), mats.cable);
+  for (const k of ["bar", "cbar", "lbar", "handle", "rope", "cable", "cable2"]) scene.add(fig[k]);
   const sc = document.createElement("canvas"); sc.width = sc.height = 128; const c = sc.getContext("2d"), gr = c.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, "rgba(0,0,0,.55)"); gr.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
-  const shadow = mesh(new T.CircleGeometry(1, 32), new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc), transparent: true, depthWrite: false }), [0, 0.002, 0], [0.9, 0.9, 0.9], [-90, 0, 0]);
-  scene.add(shadow);
-  for (const k of ["bar", "cbar", "lbar", "handle", "rope", "cable", "cable2"]) scene.add(fig[k]);
-  scene.userData.shadow = shadow;
+  fig.shadow = mesh(new T.CircleGeometry(1, 32), new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc), transparent: true, depthWrite: false }), [0, 0.002, 0], [0.8, 0.8, 0.8], [-90, 0, 0]);
+  scene.add(fig.shadow);
 }
 
 /* ---------- Pose ---------- */
-const ease = t => 0.5 - 0.5 * Math.cos(t * Math.PI);
-const Z3 = [0, 0, 0];
-const mix = (a, b, t, z = 0) => { a = a ?? z; b = b ?? z; return Array.isArray(a) ? a.map((v, i) => v + ((b[i] ?? 0) - v) * t) : a + (b - a) * t; };
-const JOINTS = { sp: "spine", ch: "chest", nk: "neck", ls: "ls", rs: "rs", le: "le", re: "re", lw: "lw", rw: "rw", lh: "lh", rh: "rh", lk: "lk", rk: "rk", la: "la", ra: "ra" };
-function pose(ex, t) {
-  const A = { ...ex.base, ...ex.A }, B = { ...ex.base, ...ex.B };
-  for (const j of Object.values(JOINTS)) fig[j].rotation.set(0, 0, 0);
-  fig.ltw.rotation.set(0, 0, 0); fig.rtw.rotation.set(0, 0, 0); fig.llift.position.y = 0; fig.rlift.position.y = 0;
-  for (const [k, j] of Object.entries(JOINTS)) { if (A[k] == null && B[k] == null) continue; const v = mix(A[k], B[k], t, Z3); fig[j].rotation.set(v[0] * D, v[1] * D, v[2] * D); }
-  for (const s of ["l", "r"]) { const v = mix(A[s + "tw"], B[s + "tw"], t); if (v) fig[s + "tw"].rotation.y = v * D; }
-  const sh = mix(A.sh, B.sh, t); if (sh) { fig.llift.position.y = sh; fig.rlift.position.y = sh; }
-  const full = r => [...r.slice(0, 3), ...(r.length > 3 ? r.slice(3) : ex.root.slice(3))];
-  const r = mix(full(A.root ?? ex.root), full(B.root ?? ex.root), t);
-  fig.root.position.set(r[0], r[1], r[2]);
-  const rr = r.slice(3);
-  fig.root.rotation.set(rr[0] * D, rr[1] * D, rr[2] * D);
+const QI = () => new T.Quaternion();
+function qOf(name, ang) {
+  const j = meta.joints[name], q = QI(), t = QI();
+  if (!j || !ang) return q;
+  for (const [d, ax] of Object.entries(j.dof)) { const a = ang[d]; if (a) q.multiply(t.setFromAxisAngle(new T.Vector3(...ax).normalize(), a * D)); }
+  return q;
+}
+const r = (x, dr) => Math.min(Math.max((x - dr.from) * dr.share, 0), dr.limit);
+function setPose(P) {
+  for (const b of Object.values(bones)) { b.quaternion.identity(); b.position.copy(b.userData.rest); }
+  for (const [j, ang] of Object.entries(P)) if (bones[j] && !j.startsWith("scapula_") && !j.startsWith("upper_arm_")) bones[j].quaternion.copy(qOf(j, ang));
+  // Ritmo escapular y clavícula (reglas del modelo).
+  const dr = meta.drivers.shoulder_rhythm, fol = meta.drivers.follow[0];
+  for (const s of ["r", "l"]) {
+    const J = n => v3(meta.joints[n + "_" + s].pos), qa = qOf("upper_arm_" + s, P["upper_arm_" + s]);
+    const d0 = J("forearm").sub(J("upper_arm")).normalize(), d = d0.clone().applyQuaternion(qa);
+    const a = Math.acos(Math.min(1, Math.max(-1, d0.dot(d)))) / D, b = Math.asin(Math.min(1, Math.max(-1, -d.z))) / D;
+    const sc = { ...(P["scapula_" + s] || {}) }; sc.upward = Math.min(60, Math.max(-10, (sc.upward || 0) + r(a, dr) - 2 * r(b, dr)));
+    const qs = qOf("scapula_" + s, sc);
+    bones["scapula_" + s].quaternion.copy(qs);
+    bones["upper_arm_" + s].quaternion.copy(qs.clone().invert().multiply(qa));
+    const p0 = v3(fol.point); if (s === "l") p0.x *= -1;
+    const S = J("scapula"), C = J("clavicle"), p1 = p0.clone().sub(S).applyQuaternion(qs).add(S);
+    bones["clavicle_" + s]?.quaternion.setFromUnitVectors(p0.sub(C).normalize(), p1.sub(C).normalize());
+  }
+  for (const [n, j] of Object.entries(meta.joints)) if (j.ease && bones[n]) bones[n].quaternion.copy(QI().slerp(bones[j.ease.of].quaternion, j.ease.share));
+}
+const world = n => { const v = new T.Vector3(); bones[n].getWorldPosition(v); return v; };
+const gripMid = () => world("middle_01_r").add(world("middle_01_l")).multiplyScalar(0.5);
+function minY() {
+  let m = 1e9; for (const o of meshes) { if (!o.isSkinnedMesh) continue; o.skeleton.update(); o.computeBoundingBox(); m = Math.min(m, o.boundingBox.min.y); } return m;
+}
+// Pone al maniquí en la fase k (0 = A, 1 = B) y lo ancla.
+const anchorCache = {};
+function poseAt(key, ex, k) {
+  const A = expand({ ...ex.base, ...ex.A, root: ex.A.root ?? ex.root }), B = expand({ ...ex.base, ...ex.B, root: ex.B.root ?? ex.root });
+  setPose(mixPose(A, B, k));
+  const at = lerp3(ex.A.at ?? ex.at, ex.B.at ?? ex.at, k);
+  const root = bones.root;
+  figure.updateMatrixWorld(true);
+  if (at) { const p = world("pelvis"); root.position.add(new T.Vector3(...at).sub(p)); }
+  else if (ex.grip) { const g = gripMid(); root.position.add(new T.Vector3(0, ex.grip[0] - g.y, ex.grip[1] - g.z)); }
+  else {
+    const p = world("pelvis"); root.position.x -= p.x; root.position.z -= p.z - (ex.z || 0);
+    const c = anchorCache[key] || (anchorCache[key] = []), i = Math.round(k * 12);
+    if (c[i] == null) { figure.updateMatrixWorld(true); c[i] = (ex.floor || 0) - minY(); }
+    root.position.y += c[i];
+  }
+  figure.updateMatrixWorld(true);
 }
 function props(ex) {
   for (const g of Object.values(eqCache)) g.visible = false;
   let pulley = null;
   for (const k of ex.eq) { const g = equipment(k); g.visible = true; if (g.userData.pulley) pulley = g.userData.pulley; }
   const h = ex.hold;
-  fig.dbL.visible = fig.dbR.visible = h === "db" || h === "dbv";
-  for (const d of [fig.dbL, fig.dbR]) d.rotation.set(0, h === "dbv" ? 90 * D : 0, 0);
+  fig.dbr.visible = fig.dbl.visible = h === "db";
   fig.bar.visible = ["bar", "backbar", "hipbar"].includes(h); fig.handle.visible = h === "handles"; fig.rope.visible = h === "rope"; fig.cbar.visible = h === "cbar"; fig.lbar.visible = h === "lbar";
-  scene.updateMatrixWorld(true);
-  const a = new T.Vector3(), b = new T.Vector3(); fig.lhand.getWorldPosition(a); fig.rhand.getWorldPosition(b);
-  const mid = a.clone().add(b).multiplyScalar(0.5);
-  if (h === "backbar") { fig.chest.localToWorld(mid.set(0, 0.25, -0.12)); }
-  if (h === "hipbar") { fig.pelvis.localToWorld(mid.set(0, 0.02, 0.14)); }
+  const a = world("middle_01_l"), b = world("middle_01_r"), mid = a.clone().add(b).multiplyScalar(0.5);
+  if (h === "backbar") { const s = world("spine_05"), n = world("neck_01"); mid.copy(s.lerp(n, 0.6)); const back = new T.Vector3(0, 0, -0.11).applyQuaternion(bones.spine_05.getWorldQuaternion(QI())); mid.add(back); }
+  if (h === "hipbar") { const p = world("pelvis"); mid.copy(p.add(new T.Vector3(0, 0, 0.16).applyQuaternion(bones.pelvis.getWorldQuaternion(QI())))); }
   for (const o of [fig.bar, fig.handle, fig.rope, fig.cbar, fig.lbar]) { o.position.copy(mid); o.rotation.set(0, Math.atan2(-(b.z - a.z), b.x - a.x) + Math.PI, 0); }
   fig.cable.visible = fig.cable2.visible = !!pulley;
   if (pulley) {
     const p = new T.Vector3(...pulley), set = (line, q) => { const pos = line.geometry.attributes.position; pos.setXYZ(0, p.x, p.y, p.z); pos.setXYZ(1, q.x, q.y, q.z); pos.needsUpdate = true; line.geometry.computeBoundingSphere(); };
     if (h === "handles" && ex.eq.some(e => e.startsWith("cableTop"))) { set(fig.cable, a); set(fig.cable2, b); } else { set(fig.cable, mid); fig.cable2.visible = false; }
   }
+  const pv = world("pelvis"); fig.shadow.position.set(pv.x, 0.002, pv.z);
 }
-function highlight(list, pulse) {
-  for (const [name, parts] of Object.entries(fig.muscles)) {
-    const on = list.includes(name);
-    for (const [m, h] of parts) { m.material = on ? mats.glow : mats.muscle; h.visible = on; }
-  }
-  mats.glow.emissiveIntensity = 0.55 + 0.5 * pulse; mats.halo.opacity = 0.16 + 0.18 * pulse;
-}
-// Encuadre automático: caja del maniquí + equipo en las poses A, media y B; la cámara retrocede hasta que todo cabe.
+
+/* ---------- Encuadre ---------- */
+const CAMS = { side: [[3.4, 1.05, 0.9], [0, 0.78, -0.05]], front: [[1.5, 1.25, 3.3], [0, 0.95, 0]], three: [[2.3, 1.3, 2.7], [0, 0.95, 0]] };
 const boxes = {}, fits = {};
 function boxOf(key, ex) {
   if (boxes[key]) return boxes[key];
   const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9], v = new T.Vector3();
+  const add = (x, y, z) => { [x, y, z].forEach((c, a) => { if (c < mn[a]) mn[a] = c; if (c > mx[a]) mx[a] = c; }); };
   const visit = o => {
-    if (!o.visible || o === scene.userData.shadow || o.userData.nofit) return;
-    if (o.isMesh && o.material !== mats.halo) {
-      const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox;
-      for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld); for (let a = 0; a < 3; a++) { const c = v.getComponent(a); if (c < mn[a]) mn[a] = c; if (c > mx[a]) mx[a] = c; } }
-    }
+    if (!o.visible || o === fig.shadow || o.userData.nofit || o === figure) return;
+    if (o.isMesh) { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox;
+      for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld); add(v.x, v.y, v.z); } }
     o.children.forEach(visit);
   };
-  for (const t of [0, 0.5, 1]) { pose(ex, t); props(ex); visit(scene); }
-  mn[1] = Math.min(mn[1], 0); // siempre se ve el piso
+  for (const t of [0, 0.5, 1]) {
+    poseAt(key, ex, t); props(ex); scene.updateMatrixWorld(true); visit(scene);
+    for (const o of meshes) if (o.isSkinnedMesh) { o.skeleton.update(); o.computeBoundingBox(); const b = o.boundingBox; add(b.min.x, b.min.y, b.min.z); add(b.max.x, b.max.y, b.max.z); }
+  }
+  mn[1] = Math.min(mn[1], 0);
   return boxes[key] = { mn, mx };
 }
 function fit(key, ex, aspect) {
@@ -279,7 +314,7 @@ function fit(key, ex, aspect) {
     const { mn, mx } = boxOf(key, ex), c = mn.map((m, i) => (m + mx[i]) / 2), [pos, look] = CAMS[ex.cam] || CAMS.side;
     const dir = new T.Vector3(pos[0] - look[0], pos[1] - look[1], pos[2] - look[2]).normalize(), fov = 32, d0 = 6;
     camera.fov = fov; camera.aspect = aspect; camera.position.set(c[0] + dir.x * d0, c[1] + dir.y * d0, c[2] + dir.z * d0); camera.lookAt(c[0], c[1], c[2]); camera.updateMatrixWorld();
-    const tv = Math.tan(fov / 2 * D) * 0.88, th = tv * aspect, v = new T.Vector3(); let need = -1e9;
+    const tv = Math.tan(fov / 2 * D) * 0.9, th = tv * aspect, v = new T.Vector3(); let need = -1e9;
     for (let i = 0; i < 8; i++) {
       v.set(i & 1 ? mx[0] : mn[0], i & 2 ? mx[1] : mn[1], i & 4 ? mx[2] : mn[2]).applyMatrix4(camera.matrixWorldInverse);
       need = Math.max(need, Math.abs(v.x) / th + v.z, Math.abs(v.y) / tv + v.z);
@@ -290,26 +325,25 @@ function fit(key, ex, aspect) {
   const f = fits[id];
   camera.fov = 32; camera.aspect = aspect; camera.position.set(...f.p); camera.lookAt(...f.c); camera.updateProjectionMatrix();
 }
-const CAMS = { side: [[3.4, 1.05, 0.9], [0, 0.78, -0.05]], front: [[1.5, 1.25, 3.3], [0, 0.95, 0]], three: [[2.3, 1.3, 2.7], [0, 0.95, 0]] };
 function frame(key, t, w, h, muscIds) {
-  const ex = EX[key]; if (!ex) return false;
+  const ex = EX[key]; if (!ex || !figure) return false;
   const period = (ex.period || 2.6) * 1000, ph = (t % period) / period, k = ease(ph < 0.5 ? ph * 2 : 2 - ph * 2);
   if (!boxes[key]) boxOf(key, ex);
-  pose(ex, k); props(ex); scene.userData.shadow.position.set(fig.root.position.x, 0.002, fig.root.position.z);
-  const list = muscIds?.length ? [...new Set(muscIds.flatMap(m => MUSC3D[m] || []))] : ex.musc;
-  highlight(list, 0.5 + 0.5 * Math.sin(t / 380));
+  poseAt(key, ex, k); props(ex);
+  const groups = muscIds?.length ? [...new Set(muscIds.flatMap(m => MUSC3D[m] || []))] : ex.musc;
+  highlight(groups.length ? groups : ex.musc);
+  mats.skin.emissiveIntensity = 0.45 + 0.4 * (0.5 + 0.5 * Math.sin(t / 380));
   fit(key, ex, w / h);
   if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false);
   renderer.render(scene, camera);
   return true;
 }
-
 /* ---------- Reproductor: un renderer para todos los lienzos visibles ---------- */
 const live = new Map(); let raf = 0, io = null, last = 0;
 const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function loop(now) {
   raf = requestAnimationFrame(loop);
-  if (now - last < 1000 / 30) return; last = now;
+  if (now - last < 1000 / 24) return; last = now;
   for (const [cv, o] of live) {
     if (!cv.isConnected) { live.delete(cv); io?.unobserve(cv); continue; }
     if (!o.visible) continue;
@@ -322,9 +356,16 @@ function loop(now) {
   if (!live.size) { cancelAnimationFrame(raf); raf = 0; }
 }
 export async function gym3dReady() {
-  if (!ready) ready = import("../vendor/three-gym.min.js?v=187").then(m => { init(m); return true; }).catch(e => { console.warn("3D no disponible", e); return false; });
+  if (!ready) ready = (async () => {
+    const [m, j] = await Promise.all([import("../vendor/three-gym.min.js" + VER), fetch("/models/rig.json" + VER).then(r => r.json())]);
+    meta = j; init(m);
+    const loader = new T.GLTFLoader(); loader.setMeshoptDecoder(T.MeshoptDecoder);
+    build(await loader.loadAsync("/models/human-muscle-rig.lite.meshopt.glb" + VER));
+    return true;
+  })().catch(e => { console.warn("3D no disponible", e); return false; });
   return ready;
 }
+
 export async function _frame(key, t, w, h) { await gym3dReady(); frame(key, t, w, h); return renderer.domElement.toDataURL("image/png"); }
 export const has3d = key => !!EX[key];
 // Engancha todos los <canvas data-g3d="fig"> de la página. Se llama después de cada render.

@@ -8,8 +8,8 @@
 // Puente con el widget (colección pública widget_gym, ver firestore.rules):
 //   widget_gym/{AAAA-MM-DD} { done, at, src }   lo que se marca en el widget o en la app
 //   widget_gym/rutina       { dias: { "1": { title, items: [{ id, n, s, f }] } }, at }
-import { PLAN, FIG, MUSC, FIG_MUSC } from "../gym-data.js?v=9";
-import { has3d } from "./gym3d.js?v=9";
+import { PLAN, FIG, MUSC, FIG_MUSC } from "../gym-data.js?v=10";
+import { has3d } from "./gym3d.js?v=10";
 
 const TXT = {
   es: {
@@ -222,6 +222,7 @@ export function crearGimnasio(ctx) {
     <div class="card" style="margin-top:16px"><h2>${Lc.historial}</h2>
       <div class="heat"><span></span>${[1, 2, 3, 4, 5].map(i => `<span class="muted" style="text-align:center">${Lc.diasC[i]}</span>`).join("")}
       ${semanas.map(w => `<span class="muted" style="padding-right:6px">${dateOf(w).getDate()} ${Lc.mesesC[dateOf(w).getMonth()]}</span>${[0, 1, 2, 3, 4].map(i => { const d = addDays(w, i), s = gymShare(d); return `<i class="${s === 1 ? "full" : s > 0 ? "part" : ""}" title="${fmtDate(d)}: ${Math.round(s * 100)} %"></i>`; }).join("")}`).join("")}</div></div>
+    <p class="muted small gcredit">${en() ? "3D anatomy" : "Anatomía 3D"}: <a href="https://github.com/robin38n/human-muscle-rig" target="_blank" rel="noopener">human-muscle-rig</a> © Robin Neubauer, ${en() ? "adapted from" : "adaptado de"} BodyParts3D © DBCLS, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
     ${sheet()}`;
   }
   const ctxCap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
