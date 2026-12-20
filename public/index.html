@@ -50,7 +50,7 @@
 
   /* Barra superior */
   header{position:sticky;top:0;z-index:20;background:var(--bg);padding-top:env(safe-area-inset-top)}
-  .bar{display:flex;align-items:center;gap:8px;padding:12px 24px 12px 112px;min-height:64px}
+  .bar{display:flex;align-items:center;gap:8px;padding:12px 24px;min-height:64px}
   .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
   .logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#4F378B,#7E5BD6);display:grid;place-items:center;flex:none}
   .brand h1{font-size:20px;margin:0;font-weight:500;letter-spacing:0}
@@ -65,7 +65,7 @@
   .sync.off{background:var(--late)} .sync.pending{background:var(--warn)}
 
   /* Riel de navegación (escritorio) y barra inferior (celular) */
-  .tabs{position:fixed;left:0;top:0;bottom:0;width:88px;z-index:25;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:12px;padding:88px 0 16px}
+  .tabs{position:fixed;left:0;top:68px;bottom:0;width:88px;z-index:15;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 0 16px}
   .tab{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:var(--muted);font-size:12px;font-weight:500;width:80px}
   .tab .pill{width:56px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background .2s}
   .tab:hover .pill{background:var(--card-3)}
