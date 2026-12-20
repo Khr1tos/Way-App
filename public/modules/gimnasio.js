@@ -107,13 +107,15 @@ export function crearGimnasio(ctx) {
   const watched = new Set();
   function sync() {
     if (!ctx.pub || !state.ready) return;
-    const t = today(), lunes = mondayOf(t);
-    for (let i = 0; i < 7; i++) { const iso = addDays(lunes, i); if (iso > t || watched.has(iso)) continue; watched.add(iso); ctx.pub.watch(iso, d => merge(iso, d)); }
+    const t = today();
+    for (let i = 0; i < 10; i++) { const iso = addDays(t, -i); if (watched.has(iso)) continue; watched.add(iso); ctx.pub.watch(iso, d => merge(iso, d)); }
     if (!watched.has("rutina")) { watched.add("rutina"); ctx.pub.watch("rutina", d => { if (!d && list("gym_rutina").length) publishRoutine({}); }); }
   }
   function merge(iso, d) {
-    if (!d || typeof d.done !== "object") return;
     const mine = state.data.gym?.[iso], mineAt = mine?.at || mine?.actualizado || 0;
+    // El widget lee los últimos 10 días: si un día solo existe en la app, se le copia (así su racha coincide).
+    if (!d) { if (mine?.done && Object.keys(mine.done).length) ctx.pub.set(iso, { done: mine.done, at: mineAt || Date.now(), src: "app" }); return; }
+    if (typeof d.done !== "object") return;
     if ((d.at || 0) <= mineAt) return;
     const k = o => JSON.stringify(Object.keys(o || {}).filter(x => o[x]).sort());
     if (k(d.done) === k(mine?.done)) return;
