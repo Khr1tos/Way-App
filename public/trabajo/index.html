@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trabajo | Way App</title>
 <meta name="claude:search" content="Gestor personal de proyectos con lista de tareas, portafolio de iniciativas, roadmap tipo Gantt por meses y curva S de plan contra real. Se usa desde el celular o el PC para marcar tareas hechas, ajustar fechas y ver el avance. Diseño limpio en púrpura suave con tarjetas y gráfico de líneas.">
-<meta name="theme-color" content="#F7F2FA">
+<meta name="theme-color" content="#4E8F2F">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap">
@@ -14,26 +14,29 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <script>try{var t=localStorage.getItem("wayapp_theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
+  /* Trabajo conserva el verde original de la hoja de ruta; el resto de Way usa púrpura */
   :root{
     color-scheme:light;
-    --bg:#F7F2FA; --card:#FFFFFF; --ink:#1D1B20; --muted:#49454F; --line:#E6E0E9;
-    --green:#7E5BD6; --green-d:#6750A4; --green-s:#EADDFF;
-    --e-def:#BEB9CC; --e-plan:#86A9C9; --e-curso:#8B6CE0; --e-pausa:#E2B45E; --e-ok:var(--accent-ink); --e-cancel:#D9928B;
-    --t-done:var(--accent-ink); --t-late:#C9584F; --t-run:#5B8DB8; --t-due:#D29B2E; --t-pend:#B3AEC2;
-    --radius:20px; --shadow:0 1px 2px rgba(30,20,50,.06),0 2px 8px rgba(30,20,50,.04);
-  
-    --soft:#F3EDF7; --soft2:#FAF6FD; --soft3:#ECE6F0; --line2:#DCD8E6; --line3:#D6D2E0; --line4:#CBC7D6;
+    --bg:#F4F6F3; --card:#FFFFFF; --ink:#1F2A24; --muted:#4F5B54; --line:#E3E8E2;
+    --green:#6BB33F; --green-d:#4E8F2F; --green-s:#EAF4E2; --green-h:#447D29;
+    --e-def:#B9C1BB; --e-plan:#86A9C9; --e-curso:#6BB33F; --e-pausa:#E2B45E; --e-ok:var(--accent-ink); --e-cancel:#D9928B;
+    --t-done:var(--accent-ink); --t-late:#C9584F; --t-run:#5B8DB8; --t-due:#D29B2E; --t-pend:#AEB7B0;
+    --radius:20px; --shadow:0 1px 2px rgba(20,40,25,.06),0 2px 8px rgba(20,40,25,.04);
+    --soft:#EDF0EC; --soft2:#F7F9F6; --soft3:#E8ECE7; --line2:#D9E0D8; --line3:#D5DDD4; --line4:#CFD7CE;
     --warn-bg:#FFF8E6; --warn-line:#F1DFAF; --warn-s:#FFF3D6; --warn-ink:#8A6418; --warn-bg2:#FFFDF2;
-    --late-ink:#A6463E; --late-s:#F8E3E1; --late-line:#EBC9C5; --accent-s2:#E8DEF8; --accent-ink:#4F378B; --accent-s3:#F7F2FA; --blue-s:#E4EEF7; --chart:#6750A4; --g-lbl:#2A1F45;
+    --late-ink:#A6463E; --late-s:#F8E3E1; --late-line:#EBC9C5; --accent-s2:#E5F2DC; --accent-ink:#3E7D32; --accent-s3:#F7FBF3; --blue-s:#E4EEF7; --chart:#4E8F2F; --g-lbl:#1F2A24;
+    --plan-line:#9DB79A; --on-accent:#FFFFFF; --toast:#24332A; --scrim:rgba(20,30,22,.35); --run-ink:#3C6A93; --banner-ink:#6B5420;
   }
   :root[data-theme=dark]{
     color-scheme:dark;
-    --bg:#1F1D24; --card:#2A2830; --ink:#E6E0E9; --muted:#C2BCCB; --line:#3D3A44;
-    --green:#C6AEFF; --green-d:#CDB8FA; --green-s:#4A3D6B;
-    --e-def:#5A5468; --e-ok:#C6AEFF; --t-done:#C6AEFF; --t-pend:#6A6478;
-    --soft:#322F38; --soft2:#26242B; --soft3:#3A3741; --line2:#46424D; --line3:#4A4650; --line4:#55515C;
+    /* grises verdosos suaves, sin negro puro ni verde chillón */
+    --bg:#1B201C; --card:#242A25; --ink:#E1E7E0; --muted:#B3BEB2; --line:#353D36;
+    --green:#8CC56C; --green-d:#9CCD80; --green-s:#2E3F28; --green-h:#B0DA98;
+    --e-def:#56605A; --e-curso:#8CC56C; --e-ok:#9CCD80; --t-done:#9CCD80; --t-pend:#646E66;
+    --soft:#2B322C; --soft2:#212722; --soft3:#323A33; --line2:#3F4840; --line3:#434C44; --line4:#4E584F;
     --warn-bg:#2E2618; --warn-line:#5A4A22; --warn-s:#3A2F18; --warn-ink:#E8C27A; --warn-bg2:#2A2418;
-    --late-ink:#F08A80; --late-s:#3A2226; --late-line:#5A3036; --accent-s2:#4A4458; --accent-ink:#E8DEF8; --accent-s3:#2E2B36; --blue-s:#2A3442; --chart:#D0BCFF; --g-lbl:#E6E0E9;
+    --late-ink:#F08A80; --late-s:#3A2226; --late-line:#5A3036; --accent-s2:#2F4229; --accent-ink:#CBE8BA; --accent-s3:#263027; --blue-s:#2A3442; --chart:#9CCD80; --g-lbl:#E1E7E0;
+    --plan-line:#6F8A6C; --on-accent:#13200E; --toast:#E1E7E0; --scrim:rgba(0,0,0,.5); --run-ink:#9CC3E6; --banner-ink:#E8C27A;
     --shadow:0 1px 2px rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.25);
   }
   *{box-sizing:border-box;min-width:0}
@@ -46,7 +49,7 @@
   header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
   .bar{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px}
   .brand{display:flex;align-items:center;gap:10px}
-  .logo{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#2E1A5E,#7C5CE0);display:grid;place-items:center;flex:none}
+  .logo{width:32px;height:32px;border-radius:8px;background:var(--green-d);color:var(--on-accent);display:grid;place-items:center;flex:none}
   .brand h1{font-size:16px;margin:0;font-weight:600;white-space:nowrap}
   .brand small{display:block;color:var(--muted);font-size:12px;margin-top:-2px}
   .tabs{display:flex;gap:4px;margin-left:auto}
@@ -61,7 +64,7 @@
   .ghost:hover{border-color:var(--line3);color:var(--ink)}
 
   main{max-width:1180px;margin:0 auto;padding:16px 16px 100px}
-  .banner{background:var(--warn-bg);border:1px solid var(--warn-line);color:#6B5420;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13px}
+  .banner{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--banner-ink);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13px}
 
   .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
   .kpi{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
@@ -74,8 +77,8 @@
   .tools input,.tools select{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 10px;font-size:16px}
   .tools input[type=search]{flex:1 1 220px}
   .tools label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
-  .primary{border:0;background:var(--green-d);color:#fff;padding:9px 14px;border-radius:8px;font-weight:600}
-  .primary:hover{background:#447d29}
+  .primary{border:0;background:var(--green-d);color:var(--on-accent);padding:9px 14px;border-radius:8px;font-weight:600}
+  .primary:hover{background:var(--green-h)}
 
   .group{margin-bottom:18px}
   .group h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 8px;font-weight:650;display:flex;gap:8px;align-items:center}
@@ -102,14 +105,14 @@
   .task{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}
   .task:last-child{border-bottom:0}
   .chk{width:24px;height:24px;border-radius:7px;border:2px solid var(--line4);background:var(--card);flex:none;display:grid;place-items:center;padding:0}
-  .chk.on{background:var(--t-done);border-color:var(--t-done)}
+  .chk.on{background:var(--t-done);border-color:var(--t-done);color:var(--on-accent)}
   .chk.half{border-color:var(--t-run)}
   .task .body{flex:1;cursor:pointer;min-width:0}
   .task .tn{font-weight:550}
   .task.done .tn{color:var(--muted);text-decoration:line-through}
   .task .tm{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--muted);font-size:12px;margin-top:2px}
   .tag{font-size:11px;font-weight:700;padding:1px 8px;border-radius:10px;white-space:nowrap}
-  .tg-done{background:var(--accent-s2);color:var(--accent-ink)}.tg-late{background:var(--late-s);color:var(--late-ink)}.tg-run{background:var(--blue-s);color:#3C6A93}.tg-due{background:var(--warn-s);color:var(--warn-ink)}.tg-pend{background:var(--soft);color:#6E6A7C}
+  .tg-done{background:var(--accent-s2);color:var(--accent-ink)}.tg-late{background:var(--late-s);color:var(--late-ink)}.tg-run{background:var(--blue-s);color:var(--run-ink)}.tg-due{background:var(--warn-s);color:var(--warn-ink)}.tg-pend{background:var(--soft);color:var(--muted)}
   .tav{font-size:12px;font-weight:700;color:var(--muted);width:38px;text-align:right;flex:none}
 
   /* Roadmap */
@@ -153,7 +156,7 @@
   .cut select{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:var(--card);font-size:16px}
 
   /* Modal */
-  .ov{position:fixed;inset:0;background:rgba(25,18,40,.35);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  .ov{position:fixed;inset:0;background:var(--scrim);z-index:50;display:flex;align-items:flex-end;justify-content:center}
   .md{background:var(--card);width:100%;max-width:660px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom))}
   @media(min-width:700px){.ov{align-items:center}.md{border-radius:16px}}
   .md h3{margin:0 0 12px;font-size:16px}
@@ -177,7 +180,7 @@
   .addrow{display:grid;grid-template-columns:minmax(0,1fr) 140px 140px auto;gap:8px;margin-top:8px}
   .addrow input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px}
 
-  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#24332A;color:#fff;padding:9px 14px;border-radius:8px;font-size:13px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--toast);color:var(--card);padding:9px 14px;border-radius:8px;font-size:13px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
   .toast.on{opacity:1}
   .login{max-width:380px;margin:12vh auto 0;background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:28px;text-align:center}
   .login h2{margin:12px 0 6px;font-size:18px}
@@ -215,7 +218,7 @@
 <header>
   <div class="bar">
     <a class="brand" href="/" title="Volver a Way App" style="text-decoration:none;color:inherit">
-      <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 20c6 0 6-16 18-16"/></svg></div>
+      <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 20c6 0 6-16 18-16"/></svg></div>
       <div><h1>Trabajo · Roadmap <span id="hYear">2027</span></h1><small>← Way App · Proyectos y Curva S</small></div>
     </a>
     <nav class="tabs" id="tabs">
@@ -399,7 +402,7 @@ async function boot(){
 function renderLogin(){
   $("#tabs").classList.add("hidden"); $("#btnOut").classList.add("hidden"); $("#userName").textContent="";
   $("#main").innerHTML=`<div class="login">
-    <div class="logo" style="margin:0 auto;width:48px;height:48px;border-radius:12px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 20c6 0 6-16 18-16"/></svg></div>
+    <div class="logo" style="margin:0 auto;width:48px;height:48px;border-radius:12px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 20c6 0 6-16 18-16"/></svg></div>
     <h2>Roadmap y Curva S</h2><p>Ingresa con tu cuenta de Google para ver y editar tus proyectos desde cualquier dispositivo.</p>
     <button class="primary" id="btnIn">Ingresar con Google</button></div>`;
   $("#btnIn").onclick=async()=>{
@@ -445,7 +448,7 @@ function sortTasks(list){ return [...list].sort((a,b)=>(a.fin||"9").localeCompar
 function taskRow(t,showProj=true){
   const s=taskState(t), [lbl,cls]=TSTATE[s], av=Math.max(0,Math.min(100,Number(t.avance)||0)), p=projById(t.proyecto);
   return `<div class="task ${s==="done"?"done":""}">
-    <button class="chk ${s==="done"?"on":av>0?"half":""}" data-toggle="${t._id}" aria-label="${s==="done"?"Marcar pendiente":"Marcar hecha"}">${s==="done"?`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>`:""}</button>
+    <button class="chk ${s==="done"?"on":av>0?"half":""}" data-toggle="${t._id}" aria-label="${s==="done"?"Marcar pendiente":"Marcar hecha"}">${s==="done"?`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>`:""}</button>
     <div class="body" data-task="${t._id}"><div class="tn">${esc(t.nombre)}</div>
       <div class="tm">${showProj&&p?`<span><b>${esc(p.codigo)}</b> ${esc(p.nombre.length>60?p.nombre.slice(0,58)+"…":p.nombre)}</span>`:""}<span>${t.inicio?fmtDate(t.inicio)+" → "+fmtDate(t.fin):"Sin fechas"}</span><span class="tag ${cls}">${lbl}</span></div></div>
     <span class="tav">${av}%</span></div>`;
@@ -555,13 +558,13 @@ function chartSvg(d){
   for(const v of [0,.25,.5,.75,1]) g+=`<line x1="${L}" x2="${W-R}" y1="${yv(v)}" y2="${yv(v)}" stroke="var(--line)"/><text x="${L-8}" y="${yv(v)+4}" font-size="11" fill="var(--muted)" text-anchor="end">${v*100}%</text>`;
   d.forEach(p=>g+=`<text x="${x(p.k)}" y="${H-12}" font-size="11" fill="${p.cur?"var(--ink)":"var(--muted)"}" font-weight="${p.cur?700:400}" text-anchor="middle">${MESES[p.k]}</text>`);
   const plan=d.filter(p=>p.plan!=null);
-  if(plan.length) g+=`<path d="${plan.map((p,i)=>(i?"L":"M")+x(p.k)+" "+yv(p.plan)).join(" ")}" fill="none" stroke="#ADA2CC" stroke-width="2.5" stroke-dasharray="6 5"/>`;
+  if(plan.length) g+=`<path d="${plan.map((p,i)=>(i?"L":"M")+x(p.k)+" "+yv(p.plan)).join(" ")}" fill="none" stroke="var(--plan-line)" stroke-width="2.5" stroke-dasharray="6 5"/>`;
   const real=d.filter(p=>p.real!=null);
   if(real.length){ g+=`<path d="${real.map((p,i)=>(i?"L":"M")+x(p.k)+" "+yv(p.real)).join(" ")}" fill="none" stroke="var(--chart)" stroke-width="3"/>`;
     real.forEach(p=>g+=`<circle cx="${x(p.k)}" cy="${yv(p.real)}" r="4" fill="var(--card)" stroke="var(--chart)" stroke-width="2.5"/>`);
     const l=real[real.length-1]; g+=`<text x="${x(l.k)}" y="${yv(l.real)-10}" font-size="12" font-weight="700" fill="var(--chart)" text-anchor="middle">${(l.real*100).toFixed(0)}%</text>`; }
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva S plan vs real">${g}
-    <g font-size="12" fill="var(--ink)"><line x1="${L}" x2="${L+24}" y1="12" y2="12" stroke="#ADA2CC" stroke-width="2.5" stroke-dasharray="6 5"/><text x="${L+30}" y="16">Plan acumulado</text>
+    <g font-size="12" fill="var(--ink)"><line x1="${L}" x2="${L+24}" y1="12" y2="12" stroke="var(--plan-line)" stroke-width="2.5" stroke-dasharray="6 5"/><text x="${L+30}" y="16">Plan acumulado</text>
     <line x1="${L+LG}" x2="${L+LG+24}" y1="12" y2="12" stroke="var(--chart)" stroke-width="3"/><text x="${L+LG+30}" y="16">Real acumulado</text></g></svg>`;
 }
 function viewCurva(){
