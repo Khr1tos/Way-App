@@ -1,11 +1,12 @@
 // Way App: planner personal. Inicio (dashboard), Universidad, Trabajo, Gimnasio y Personal.
 // Proyecto de Firebase: way-app-jhon. La hoja de ruta (Trabajo › Proyectos y Curva S) usa el mismo.
-import { T, setLang, getLang } from "./i18n.js?v=10";
-import { FIN_COLS, crearFinanzas } from "./finanzas.js?v=10";
-import { crearIngles } from "./modules/ingles.js?v=10";
-import { crearGimnasio } from "./modules/gimnasio.js?v=10";
-import { attach3d } from "./modules/gym3d.js?v=10";
-import { parseTarea, parseGasto, confetti, countUp, ripples, swipe, restTimer, vibrar, norm } from "./ux.js?v=10";
+import { T, setLang, getLang } from "./i18n.js?v=11";
+import { FIN_COLS, crearFinanzas } from "./finanzas.js?v=11";
+import { crearIngles } from "./modules/ingles.js?v=11";
+import { crearGimnasio } from "./modules/gimnasio.js?v=11";
+import { crearCalendario } from "./modules/calendario.js?v=11";
+import { attach3d } from "./modules/gym3d.js?v=11";
+import { parseTarea, parseGasto, confetti, countUp, ripples, swipe, restTimer, vibrar, norm } from "./ux.js?v=11";
 const MOON = "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z";
 const SUN = "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 17.66l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 6.34l2.12-2.12 1.42 1.42-2.12 2.12zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12z";
 
@@ -49,10 +50,10 @@ function toast(msg, undo) {
    { id, prefix, cols, nav?: { view, icon, label(), after }, view(), onClick(act, el), onSubmit(kind, values, form), onChange(el), resumen?() }
    El núcleo le da: datos (state.data[col]), guardado (store), textos, utilidades y animaciones. Así se agregan secciones sin tocar el resto. */
 const moduleCtx = { state: null, store: () => store, T, esc, today, addDays, newId, toast: (...a) => toast(...a), render: () => render(), getLang, fmtDate, confetti, vibrar,
-  flash: () => flash, setFlash: id => { flash = id; }, restStart: s => rest.start(s), restStop: () => rest.stop(), pub: null,
+  flash: () => flash, setFlash: id => { flash = id; }, restStart: s => rest.start(s), restStop: () => rest.stop(), pub: null, google: null,
   X: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>` };
 const MODULES = [];
-const COLS = ["pendientes", "materias", "habitos", "gym", "gym_rutina", "gym_logs", "gym_peso", ...FIN_COLS, "ing_dias", "ing_cfg", "ing_tarjetas", "ing_errores"];
+const COLS = ["pendientes", "materias", "habitos", "gym", "gym_rutina", "gym_logs", "gym_peso", ...FIN_COLS, "ing_dias", "ing_cfg", "ing_tarjetas", "ing_errores", "cal_cache", "cal_cfg"];
 const state = { view: "inicio", rango: "hoy", gymDay: null, finMes: null, user: null, local: true, ready: false, pending: false, clima: null,
   data: { tareas: {}, iniciativas: {}, ...Object.fromEntries(COLS.map(c => [c, {}])) } };
 moduleCtx.state = state;
@@ -60,6 +61,8 @@ const ingles = crearIngles(moduleCtx);
 MODULES.push(ingles);
 const gym = crearGimnasio(moduleCtx);
 MODULES.push(gym);
+const calendario = crearCalendario(moduleCtx);
+MODULES.push(calendario);
 const { itemsOf, gymDone, gymShare, gymStreak } = gym;
 const mondayOf = iso => addDays(iso, -((weekday(iso) + 6) % 7));
 let store = null;
@@ -241,7 +244,7 @@ function viewInicio() {
         <div class="small">${plan ? `${L.hoy}: <b>${esc(plan.title)}</b> · ${L.ejercicios(gymHechos, gymItems.length)}` : L.descanso}</div></a>
       <a class="card area" href="#ingles" style="--c:var(--accent-d)"><h2>${esc(ingles.nav.label())}</h2>
         <div class="small">${ing.texto}</div><div class="meter"><i style="width:${Math.min(100, ing.min / ing.meta * 100)}%"></i></div></a>
-      <div class="card"><h2>${L.proximosEventos}</h2><div class="muted small">${L.calendarPronto}</div></div>
+      ${calendario.tarjeta()}
     </div>
   </div>
   <div class="grid areas" style="margin-top:16px">
@@ -583,6 +586,29 @@ document.addEventListener("keydown", e => {
   else if (k === "t") $("#btnTheme").click();
 });
 
+/* ---------- Permiso de Google Calendar ----------
+   Se pide aparte del ingreso, solo al conectar el calendario. Google da un permiso de 1 hora; se guarda en este
+   navegador hasta que vence o se cierra sesión. Para otra API de Google (p. ej. Gmail) se agrega su scope aquí. */
+const GOOGLE_SCOPES = ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.calendarlist.readonly"];
+const GOOGLE_KEY = "wayapp_google";
+function googleAcceso(authM, user) {
+  const olvidar = () => { try { localStorage.removeItem(GOOGLE_KEY); } catch (e) {} mem = null; };
+  let mem = null; try { mem = JSON.parse(localStorage.getItem(GOOGLE_KEY)); } catch (e) {}
+  if (mem && mem.uid !== user.uid) olvidar();
+  return {
+    olvidar,
+    token: () => mem && mem.vence > Date.now() ? mem.token : null,
+    async conectar() {
+      const p = new authM.GoogleAuthProvider(); GOOGLE_SCOPES.forEach(s => p.addScope(s));
+      if (user.email) p.setCustomParameters({ login_hint: user.email });
+      const r = await authM.reauthenticateWithPopup(user, p), token = authM.GoogleAuthProvider.credentialFromResult(r)?.accessToken;
+      if (!token) throw new Error("sin token");
+      mem = { uid: user.uid, token, vence: Date.now() + 55 * 60e3 };
+      try { localStorage.setItem(GOOGLE_KEY, JSON.stringify(mem)); } catch (e) {}
+    },
+  };
+}
+
 /* ---------- Arranque ---------- */
 let fb = null;
 async function boot() {
@@ -603,6 +629,7 @@ async function boot() {
       fromHash();
       $("#userName").textContent = user.displayName || user.email;
       $("#btnOut").classList.remove("hidden");
+      moduleCtx.google = googleAcceso(authM, user);
       store = firestoreStore(fs, db, user.uid); store.start();
       // Puente público con el widget de Android (colección widget_gym; ver firestore.rules y modules/gimnasio.js).
       const wdoc = id => fs.doc(db, "widget_gym", id);
@@ -629,5 +656,5 @@ function renderLogin() {
     catch (e) { if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/cancelled-popup-request"].includes(e.code)) fb.authM.signInWithRedirect(fb.auth, p); else toast(T().noIngreso + e.code); }
   };
 }
-$("#btnOut").onclick = () => { if (fb) fb.authM.signOut(fb.auth).then(() => location.reload()); };
+$("#btnOut").onclick = () => { moduleCtx.google?.olvidar(); if (fb) fb.authM.signOut(fb.auth).then(() => location.reload()); };
 boot();
