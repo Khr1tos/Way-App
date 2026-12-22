@@ -7,6 +7,7 @@ import { crearGimnasio } from "./modules/gimnasio.js?v=11";
 import { crearCalendario } from "./modules/calendario.js?v=11";
 import { attach3d } from "./modules/gym3d.js?v=11";
 import { parseTarea, parseGasto, confetti, countUp, ripples, swipe, restTimer, vibrar, norm } from "./ux.js?v=11";
+import { icon, hasIcon, pageHead, vacio, plegable } from "./ui.js?v=11";
 const MOON = "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z";
 const SUN = "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 17.66l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 6.34l2.12-2.12 1.42 1.42-2.12 2.12zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12z";
 
@@ -136,7 +137,26 @@ function tareasProyecto(hasta) {
 /* ---------- Hábitos ---------- */
 // habitos/{id} = { nombre, hechos: { "AAAA-MM-DD": 1 }, orden }
 function habitStreak(h) { const hs = h.hechos || {}; let d = today(); if (!hs[d]) d = addDays(d, -1); let n = 0; while (hs[d] && n < 1000) { n++; d = addDays(d, -1); } return n; }
-function habitToggle(h) { const hs = { ...(h.hechos || {}) }; const t = today(); if (hs[t]) delete hs[t]; else hs[t] = 1; store.save("habitos", { ...h, hechos: hs }); }
+function habitToggle(h, t = today()) { const hs = { ...(h.hechos || {}) }; if (hs[t]) delete hs[t]; else hs[t] = 1; store.save("habitos", { ...h, hechos: hs }); }
+
+function habitMejor(h) { let mejor = 0, n = 0, prev = ""; Object.keys(h.hechos || {}).sort().forEach(d => { n = prev && addDays(prev, 1) === d ? n + 1 : 1; prev = d; mejor = Math.max(mejor, n); }); return mejor; }
+function habit30(h) { const t = today(), primero = Object.keys(h.hechos || {}).sort()[0]; if (!primero) return 0; let dias = 0, ok = 0; for (let i = 0; i < 30; i++) { const d = addDays(t, -i); if (d < primero) break; dias++; if (h.hechos[d]) ok++; } return dias ? Math.round(ok / dias * 100) : 0; }
+const habitShare = iso => { const hs = list("habitos"); return hs.length ? hs.filter(h => h.hechos?.[iso]).length / hs.length : 0; };
+
+/* ---------- Notas de la universidad ---------- */
+// materias/{id}.notas = [{ id, n: nombre, p: porcentaje, v: nota 0–5 o null si aún no se califica }]
+const NOTA_MAX = 5, NOTA_PASA = 3;
+const fmtNota = v => Number(v).toLocaleString(getLang(), { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+function promedioDe(m) {
+  const ns = m.notas || [], con = ns.filter(x => x.v != null && x.v !== ""), peso = con.reduce((a, x) => a + Number(x.p), 0), acum = con.reduce((a, x) => a + Number(x.v) * Number(x.p) / 100, 0);
+  return { n: con.length, peso, acum, prom: peso ? acum / peso * 100 : null, falta: Math.max(0, 100 - peso), total: ns.reduce((a, x) => a + Number(x.p), 0) };
+}
+function textoNota(m) {
+  const P = T().pro, q = promedioDe(m); if (q.total > 100) return [P.pesoAlto, "mal"]; if (!q.n) return ["", ""];
+  if (q.falta < 0.5) return [P.final(q.acum >= NOTA_PASA - 1e-9), q.acum >= NOTA_PASA - 1e-9 ? "bien" : "mal"];
+  if (q.acum >= NOTA_PASA - 1e-9) return [P.pasaste, "bien"];
+  const x = (NOTA_PASA - q.acum) / q.falta * 100; return x > NOTA_MAX ? [P.noAlcanza(Math.round(q.falta)), "mal"] : [P.necesitas(fmtNota(Math.ceil(x * 100 - 1e-6) / 100), Math.round(q.falta)), ""];
+}
 
 /* ---------- Clima (Open-Meteo, sin clave) ---------- */
 function cargarClima() {
@@ -163,7 +183,7 @@ function pendienteRow(p, opts = {}) {
   return `<div class="row${p.hecha ? " done" : ""}${flash === p._id ? " just" : ""}" data-swipe="${p._id}" draggable="true" data-drag="${p._id}">
     <button class="chk${p.hecha ? " on" : ""}" data-act="toggle" data-id="${p._id}" aria-label="${p.hecha ? L.marcarPendiente : L.marcarHecha}"></button>
     <div class="tt"><b data-edit="${p._id}" title="${L.ux.editar}">${esc(p.titulo)}</b><div class="meta">
-      ${opts.area !== false ? `<span><span class="dot" style="background:${m?.color || AREA_COLOR[p.area] || AREA_COLOR.personal}"></span> ${esc(m ? m.nombre : areaName(p.area))}</span>` : m ? `<span>${esc(m.nombre)}</span>` : ""}
+      ${opts.area !== false ? `<span><span class="dot" style="background:${m?.color || AREA_COLOR[p.area] || AREA_COLOR.personal}"></span> ${esc(m ? m.nombre : areaName(p.area))}</span>` : m ? (opts.materia === false ? "" : `<span>${esc(m.nombre)}</span>`) : ""}
       ${p.fecha ? `<span class="tag${late ? " late" : ""}">${late ? L.vencida + " · " : ""}${fmtDate(p.fecha)}</span>` : ""}
       ${p.prioridad === "alta" ? `<span class="tag late">${L.prio.alta}</span>` : ""}
       ${p.origen && p.origen !== "app" ? `<span class="tag">${L.via} ${esc(p.origen)}</span>` : ""}
@@ -178,6 +198,7 @@ function tareaRow(x) {
     <div class="tt"><b>${esc(x.nombre)}</b><div class="meta"><span><span class="dot" style="background:var(--a-trabajo)"></span> ${L.proyecto}: ${esc(x.proyNombre)}</span>
     <span class="tag${x.late ? " late" : ""}">${x.late ? L.vencida + " · " : ""}${fmtDate(x.fin)}</span><span class="tag">${Number(x.avance) || 0} %</span></div></div></div>`;
 }
+const climaIcono = c => c <= 1 ? "sol" : c < 50 ? "nube" : c >= 95 ? "rayo" : "lluvia";
 const formPendiente = (area, materia) => { const L = T(); return `<form class="add" data-form="pendiente" data-area="${area}" data-materia="${materia || ""}">
   <input name="titulo" placeholder="${L.nuevoPendiente}" required autocomplete="off">
   <input name="fecha" type="date" value="${today()}">
@@ -200,31 +221,21 @@ function viewInicio() {
   const total = hoyP.length + gymItems.length + 1, hechos = hoyP.filter(p => p.hecha).length + gymHechos + (ing.min >= ing.meta ? 1 : 0);
   const pct = total ? Math.round(hechos / total * 100) : 0;
   const racha = gymStreak(), lunes = mondayOf(t);
-  const semana = [0, 1, 2, 3, 4].map(i => { const iso = addDays(lunes, i), s = gymShare(iso); return `<span class="${s === 1 ? "full" : s > 0 ? "part" : ""}${iso === t ? " today" : ""}">${L.diasC[(i + 1) % 7]}</span>`; }).join("");
   const plan0 = gym.planOf(weekday(t)), plan = plan0?.items.length ? plan0 : null;
-  const c = state.clima;
-  const climaHtml = !c ? `<div class="muted">${L.buscandoUbicacion}</div>` : c.error ? `<div class="muted small">${L[c.error]}</div>`
-    : `<div class="big">${c.temp}°</div><div>${esc(L.clima[c.code] || "")}</div><div class="muted small">${L.climaDetalle(c.max, c.min, c.lluvia ?? 0)}</div>`;
+  const P = L.pro, c = state.clima;
+  const climaHtml = !c ? L.buscandoUbicacion : c.error ? L[c.error] : `<span class="tile t" style="--c:${c.code <= 1 ? "var(--c4)" : "var(--c1)"}">${icon(climaIcono(c.code), 22)}</span><span><b>${c.temp}° ${esc(L.clima[c.code] || "")}</b><small>${L.climaDetalle(c.max, c.min, c.lluvia ?? 0)}</small></span>`;
   const uni = abiertos("universidad"), trab = abiertos("trabajo"), pers = abiertos("personal");
   const habs = list("habitos"), habHoy = habs.filter(x => x.hechos?.[t]).length;
   const proxUni = ordenar(uni)[0];
   const tareasAbiertas = list("tareas").filter(x => (Number(x.avance) || 0) < 100);
   const tareasVencidas = tareasAbiertas.filter(x => x.fin && x.fin < t).length;
   const materiaOpts = Object.values(state.data.materias).map(m => `<option value="m:${m._id}">${esc(m.nombre)}</option>`).join("");
-  const vacio = { hoy: L.nadaHoy, manana: L.nadaManana, semana: L.nadaSemana }[state.rango];
-  const sig = ordenar(list("pendientes").filter(p => !p.hecha && p.fecha && p.fecha <= t))[0];
-  const RC = 2 * Math.PI * 30;
-  return `
-  <div class="grid top">
-    <div class="card hero"><div class="muted small">${saludo}${nombre ? ", " + esc(nombre) : ""}</div><div class="clock" id="clock">${d.toLocaleTimeString(getLang(), { hour: "2-digit", minute: "2-digit" })}</div>
-      <div class="muted">${L.fechaLarga(cap(L.dias[d.getDay()]), d.getDate(), L.meses[d.getMonth()])}</div>
-      <div class="next">${sig ? `<span class="small muted">${L.ux.siguiente}</span><b>${esc(sig.titulo)}</b>` : `<span class="small muted">${L.ux.nadaSiguiente}</span>`}</div></div>
-    <div class="card"><div class="muted small">${L.climaTitulo}</div>${climaHtml}</div>
-    <div class="card ringcard"><svg class="ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" class="trk"/><circle cx="36" cy="36" r="30" class="val" style="stroke-dasharray:${RC};stroke-dashoffset:${RC * (1 - pct / 100)}"/></svg>
-      <div><div class="muted small">${L.estadoDia}</div><div class="big" data-count="${pct}" data-suf=" %">${pct} %</div>
-      <div class="muted small">${L.hechasHoy(hechos, total)}</div></div></div>
-  </div>
-  <form class="quick" data-form="quick" style="margin-top:16px">
+  const nada = { hoy: L.nadaHoy, manana: L.nadaManana, semana: L.nadaSemana }[state.rango];
+  const RC = 2 * Math.PI * 30, n0 = hoyP.filter(p => !p.hecha).length;
+  const linea = (ico, col, txt, h, t2) => `<div class="dline"><span class="tile t sm" style="--c:${col}">${icon(ico, 18)}</span><span>${txt}</span><span class="meter"><i style="width:${t2 ? Math.min(100, h / t2 * 100) : 0}%"></i></span><b>${h}/${t2}</b></div>`;
+  return pageHead(`${saludo}${nombre ? ", " + esc(nombre) : ""}`, `${L.fechaLarga(cap(L.dias[d.getDay()]), d.getDate(), L.meses[d.getMonth()])}. ${P.resumenHoy(n0, plan && gymHechos < gymItems.length ? esc(plan.title) : "")}`,
+    `<div class="hclima">${climaHtml}</div><div class="clock" id="clock">${d.toLocaleTimeString(getLang(), { hour: "2-digit", minute: "2-digit" })}</div>`) + `
+  <form class="quick" data-form="quick">
     <input type="text" name="titulo" placeholder="${L.quickPlaceholder}" autocomplete="off" required>
     <select name="area"><option value="personal">${L.areas.personal}</option><option value="trabajo">${L.areas.trabajo}</option><option value="universidad">${L.areas.universidad}</option>${materiaOpts}</select>
     <input type="date" name="fecha" value="${t}">
@@ -232,72 +243,88 @@ function viewInicio() {
   </form>
   <div class="chips" id="quickChips"></div>
   <div class="grid mid">
-    <div class="card"><h2>${L.pendientes} <span class="cnt">${pend.filter(p => !p.hecha).length + tareas.length}</span></h2>
+    <div class="col"><div class="card"><h2>${L.pendientes} <span class="cnt">${pend.filter(p => !p.hecha).length + tareas.length}</span></h2>
       <div class="seg">${[["hoy", L.hoy], ["manana", L.manana], ["semana", L.estaSemana]].map(([k, l]) => `<button data-act="rango" data-r="${k}" ${k !== "semana" ? `data-drop="${k}"` : ""} class="${state.rango === k ? "on" : ""}">${l}</button>`).join("")}</div>
       <div class="list">${pend.map(p => pendienteRow(p)).join("")}${tareas.map(tareaRow).join("")}</div>
-      ${!pend.length && !tareas.length ? `<div class="empty">${vacio}</div>` : ""}
+      ${!pend.length && !tareas.length ? vacio("ok", nada, P.libreD) : ""}
     </div>
+    ${semanaCard(lunes, ing.meta)}</div>
     <div class="side">
-      <a class="card area" href="#gimnasio" style="--c:var(--a-gym)"><h2>${L.rachaGym}</h2>
-        <div class="big"><span data-count="${racha}">${racha}</span> <span class="small muted" style="font-weight:400">${L.diasSeguidos(racha)}</span></div>
-        <div class="week">${semana}</div>
-        <div class="small">${plan ? `${L.hoy}: <b>${esc(plan.title)}</b> · ${L.ejercicios(gymHechos, gymItems.length)}` : L.descanso}</div></a>
-      <a class="card area" href="#ingles" style="--c:var(--accent-d)"><h2>${esc(ingles.nav.label())}</h2>
-        <div class="small">${ing.texto}</div><div class="meter"><i style="width:${Math.min(100, ing.min / ing.meta * 100)}%"></i></div></a>
+      <div class="card hero dia"><div class="ringcard"><svg class="ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" class="trk"/><circle cx="36" cy="36" r="30" class="val" style="stroke-dasharray:${RC};stroke-dashoffset:${RC * (1 - pct / 100)}"/></svg>
+        <div><div class="muted small">${L.estadoDia}</div><div class="big" data-count="${pct}" data-suf=" %">${pct} %</div><div class="muted small">${L.hechasHoy(hechos, total)}</div></div></div>
+        ${linea("lista", "var(--c1)", P.tareas, hoyP.length - n0, hoyP.length)}${gymItems.length ? linea("gym", "var(--a-gym)", L.nav.gimnasio, gymHechos, gymItems.length) : ""}${linea("idioma", "var(--c7)", esc(ingles.nav.label()), Math.min(ing.min, ing.meta), ing.meta)}${habs.length ? linea("ok", "var(--c3)", P.habitos, habHoy, habs.length) : ""}</div>
+      <a class="card nava" href="#gimnasio"><span class="tile t" style="--c:var(--a-gym)">${icon("gym", 22)}</span><span><b>${plan ? esc(plan.title) : L.descanso}</b><small>${plan ? L.ejercicios(gymHechos, gymItems.length) + ". " : ""}${L.racha}: ${L.nDias(racha)}</small></span>${icon("der", 22)}</a>
       ${calendario.tarjeta()}
     </div>
   </div>
   <div class="grid areas" style="margin-top:16px">
-    <a class="card area" href="#universidad" style="--c:var(--a-uni)"><h2>${L.areas.universidad} <span class="cnt">${uni.length}</span></h2>
-      <div class="small">${proxUni ? `${L.proximo}: <b>${esc(proxUni.titulo)}</b> · ${fmtDate(proxUni.fecha)}` : L.materiasSinPend(Object.keys(state.data.materias).length)}</div></a>
-    <a class="card area" href="#trabajo" style="--c:var(--a-trabajo)"><h2>${L.areas.trabajo} <span class="cnt">${trab.length}</span></h2>
-      <div class="small">${L.tareasAbiertas(tareasAbiertas.length)}${tareasVencidas ? ` · <b style="color:var(--late)">${L.vencidas(tareasVencidas)}</b>` : ""}</div></a>
-    <a class="card area" href="#personal" style="--c:var(--a-personal)"><h2>${L.areas.personal} <span class="cnt">${pers.length}</span></h2>
-      <div class="small">${habs.length ? `${L.habitosHoy}: <b>${habHoy}/${habs.length}</b>` : L.agregaHabitos}</div>
-      ${fin.resumen().ingresos ? `<div class="small" style="margin-top:4px">${L.fin.resumenInicio(`<b>${fin.fmt(fin.resumen().queda)}</b>`)}</div>` : ""}</a>
+    <a class="card nava" href="#universidad"><span class="tile t" style="--c:var(--a-uni)">${icon("educacion", 22)}</span><span><b>${L.areas.universidad}</b><small>${proxUni ? `${esc(proxUni.titulo)}, ${fmtDate(proxUni.fecha).toLowerCase()}` : L.sinPendientes}</small></span><em>${uni.length}</em></a>
+    <a class="card nava" href="#trabajo"><span class="tile t" style="--c:var(--a-trabajo)">${icon("trabajo", 22)}</span><span><b>${L.areas.trabajo}</b><small>${L.tareasAbiertas(tareasAbiertas.length)}${tareasVencidas ? `, <b class="lt">${L.vencidas(tareasVencidas)}</b>` : ""}</small></span><em>${trab.length}</em></a>
+    <a class="card nava" href="#${fin.resumen().ingresos ? "finanzas" : "personal"}"><span class="tile t" style="--c:var(--a-personal)">${icon(fin.resumen().ingresos ? "ahorro" : "personal", 22)}</span><span><b>${L.areas.personal}</b><small>${fin.resumen().ingresos ? L.fin.resumenInicio(fin.fmt(fin.resumen().queda)) : habs.length ? `${L.habitosHoy}: ${habHoy}/${habs.length}` : L.agregaHabitos}</small></span><em>${pers.length}</em></a>
   </div>`;
 }
 
-function seccionPendientes(area, titulo) {
-  const L = T(), abiertosA = ordenar(abiertos(area)), hechos = list("pendientes").filter(p => p.area === area && p.hecha).sort((a, b) => (b.hechaEl || "").localeCompare(a.hechaEl || "")).slice(0, 8);
-  return `<div class="card"><h2>${titulo} <span class="cnt">${abiertosA.length}</span></h2>
-    <div class="list">${abiertosA.map(p => pendienteRow(p, { area: false })).join("") || `<div class="empty">${L.sinPendientes}</div>`}</div>
-    ${formPendiente(area)}
-    ${hechos.length ? `<h3 class="sec">${L.hechosRecientes}</h3><div class="list">${hechos.map(p => pendienteRow(p, { area: false })).join("")}</div>` : ""}</div>`;
+// Resumen de la semana: una fila por área y una celda por día, con la intensidad según lo que se hizo.
+function semanaCard(lunes, metaIng) {
+  const L = T(), P = L.pro, t = today(), dias = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(lunes, i));
+  const hechas = d => list("pendientes").filter(p => p.hecha && p.hechaEl === d).length, minI = d => ingles.minDe(d);
+  const horas = dias.reduce((a, d) => a + minI(d), 0) / 60, entrenos = dias.filter(d => gymShare(d) === 1).length, habs = list("habitos").length, pasados = dias.filter(d => d <= t);
+  const filas = [
+    [P.tareas, d => Math.min(1, hechas(d) / 4), d => P.nHechas(hechas(d)), P.nHechas(dias.reduce((a, d) => a + hechas(d), 0))],
+    [L.nav.gimnasio, gymShare, d => Math.round(gymShare(d) * 100) + " %", P.nEntrenos(entrenos)],
+    [esc(ingles.nav.label()), d => Math.min(1, minI(d) / metaIng), d => minI(d) + " min", horas.toLocaleString(getLang(), { maximumFractionDigits: 1 }) + " h"],
+    ...(habs ? [[P.habitos, habitShare, d => Math.round(habitShare(d) * 100) + " %", Math.round(pasados.reduce((a, d) => a + habitShare(d), 0) / pasados.length * 100) + " %"]] : []),
+  ];
+  return `<div class="card"><h2>${P.tuSemana}</h2><div class="wgrid"><span></span>${dias.map(d => `<span class="wd${d === t ? " hoy" : ""}">${L.diasC[weekday(d)]}</span>`).join("")}<span></span>
+    ${filas.map(([n, f, txt, tot]) => `<span>${n}</span>${dias.map(d => { const v = d > t ? -1 : f(d); return `<i class="hc${v < 0 ? " fut" : ""}" style="--v:${v > 0 ? 0.2 + v * 0.8 : 0}" title="${fmtDate(d)}: ${v < 0 ? "" : txt(d)}"></i>`; }).join("")}<b>${tot}</b>`).join("")}</div>
+    <p class="muted small" style="margin:12px 0 0">${P.semanaAyuda}</p></div>`;
 }
 
+function seccionPendientes(area, titulo) {
+  const L = T(), P = L.pro, abiertosA = ordenar(abiertos(area)), hechos = list("pendientes").filter(p => p.area === area && p.hecha).sort((a, b) => (b.hechaEl || "").localeCompare(a.hechaEl || "")).slice(0, 8);
+  return `<div class="card"><h2>${titulo} <span class="cnt">${abiertosA.length}</span></h2>
+    ${abiertosA.length ? `<div class="list">${abiertosA.map(p => pendienteRow(p, { area: false })).join("")}</div>` : vacio("ok", P.libreT, P.libreD)}
+    ${formPendiente(area)}
+    ${hechos.length ? `<details class="hist"><summary>${icon("der", 18)}${L.hechosRecientes} <span class="cnt">${hechos.length}</span></summary><div class="list">${hechos.map(p => pendienteRow(p, { area: false })).join("")}</div></details>` : ""}</div>`;
+}
+
+const diasHasta = iso => Math.round((dateOf(iso) - dateOf(today())) / 864e5);
+function notasDe(m) {
+  const L = T(), P = L.pro, q = promedioDe(m), [txt, tono] = textoNota(m), ns = m.notas || [];
+  return `<div class="notas"><div class="nhead"><b>${P.notas}</b>${q.n ? `<span class="muted small">${P.evaluado(Math.round(q.peso))}</span><span class="nprom ${q.prom >= NOTA_PASA ? "" : "mal"}">${fmtNota(q.prom)}</span>` : ""}</div>
+    ${q.n ? `<div class="nbar" role="img" aria-label="${esc(P.evaluado(Math.round(q.peso)))}">${ns.filter(x => x.v != null).map(x => `<i style="flex:${x.p};--v:${Math.max(0.12, x.v / NOTA_MAX)}" title="${esc(x.n)}: ${fmtNota(x.v)}, ${x.p} %"></i>`).join("")}${q.falta ? `<i class="fal" style="flex:${q.falta}"></i>` : ""}</div>` : ""}
+    ${txt ? `<p class="ntxt ${tono}">${txt}</p>` : ""}
+    ${ns.map(x => `<div class="nrow"><span>${esc(x.n)}</span><span class="muted small">${x.p} %</span><input type="number" min="0" max="${NOTA_MAX}" step="0.01" inputmode="decimal" value="${x.v ?? ""}" placeholder="–" data-nota="${m._id}.${x.id}" aria-label="${esc(P.notaDe(x.n))}"><button class="icon-btn" data-act="delNota" data-id="${m._id}" data-n="${x.id}" aria-label="${esc(P.borrarNota(x.n))}">${X_ICON}</button></div>`).join("")}
+    ${plegable(P.notaAgregar, `<form class="add nota" data-form="nota" data-materia="${m._id}"><input name="n" placeholder="${P.evaluacion}" aria-label="${P.evaluacion}" required autocomplete="off"><input name="p" type="number" min="1" max="100" step="0.5" inputmode="decimal" placeholder="${P.peso}" aria-label="${P.peso}" required><input name="v" type="number" min="0" max="${NOTA_MAX}" step="0.01" inputmode="decimal" placeholder="${P.nota}" aria-label="${P.nota}"><button class="primary">${L.agregar}</button></form>`)}</div>`;
+}
+const formMateria = () => { const L = T(); return `<form class="add" data-form="materia" style="margin-top:0"><input name="nombre" placeholder="${L.nombreMateria}" required autocomplete="off"><input name="profesor" placeholder="${L.profesor}" autocomplete="off"><input name="horario" placeholder="${L.horario}" autocomplete="off" style="flex:1 1 220px"><button class="primary">${L.agregarMateria}</button>${state.uniForm ? `<button type="button" class="ghost" data-act="uniForm">${L.pro.cancelar}</button>` : ""}</form>`; };
 function viewUniversidad() {
-  const L = T(), mats = Object.values(state.data.materias).sort((a, b) => (a.orden || 0) - (b.orden || 0) || a.nombre.localeCompare(b.nombre));
-  const sueltos = ordenar(abiertos("universidad").filter(p => !p.materia || !state.data.materias[p.materia]));
-  return `<h3 class="sec" style="margin-top:0">${L.materias}</h3>
-  <div class="grid areas">${mats.map(m => {
-    const ps = ordenar(abiertos("universidad").filter(p => p.materia === m._id));
-    return `<div class="card materia" style="--c:${esc(m.color)}"><h2><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.nombre)} <span class="cnt">${ps.length}</span>
-      <button class="icon-btn" style="margin-left:auto" data-act="delMateria" data-id="${m._id}" aria-label="${L.borrarMateria}">${X_ICON}</button></h2>
-      ${m.profesor || m.horario ? `<div class="muted small" style="margin:-6px 0 6px">${esc([m.profesor, m.horario].filter(Boolean).join(" · "))}</div>` : ""}
-      <div class="list">${ps.map(p => pendienteRow(p, { area: false })).join("") || `<div class="muted small">${L.sinPendientes}</div>`}</div>
-      ${formPendiente("universidad", m._id)}</div>`;
+  const L = T(), P = L.pro, t = today(), mats = Object.values(state.data.materias).sort((a, b) => (a.orden || 0) - (b.orden || 0) || a.nombre.localeCompare(b.nombre));
+  const uni = ordenar(abiertos("universidad")), sueltos = uni.filter(p => !p.materia || !state.data.materias[p.materia]);
+  const prox = uni.filter(p => p.fecha && p.fecha <= addDays(t, 14)), venc = prox.filter(p => p.fecha < t).length, conNota = mats.filter(m => promedioDe(m).n);
+  const head = pageHead(L.nav.universidad, P.uniSub(prox.length - venc, venc), mats.length ? `<button class="primary" data-act="uniForm">${icon("mas")}${L.agregarMateria}</button>` : "");
+  if (!mats.length) return head + `<div class="card">${vacio("educacion", P.sinMaterias, P.sinMateriasD)}${formMateria()}</div>${sueltos.length ? `<div class="card" style="margin-top:16px"><h2>${L.otrosUni}</h2><div class="list">${sueltos.map(p => pendienteRow(p, { area: false })).join("")}</div></div>` : ""}`;
+  return head + (state.uniForm ? `<div class="card" style="margin-bottom:16px"><h2>${L.agregarMateria}</h2>${formMateria()}</div>` : "") + `
+  <div class="grid fmain"><div class="card"><h2>${P.entregas} <span class="cnt">${prox.length}</span></h2>
+      ${prox.map(p => { const m = state.data.materias[p.materia], n = diasHasta(p.fecha), d = dateOf(p.fecha); return `<div class="pay${n < 0 ? " late" : ""}"><div class="pday"><b>${d.getDate()}</b><small>${L.mesesC[d.getMonth()]}</small></div><i class="mbar" style="background:${m ? esc(m.color) : "var(--outline-v)"}"></i><div class="tt"><b>${esc(p.titulo)}</b><div class="meta">${m ? esc(m.nombre) + ". " : ""}${P.enDias(n)}</div></div>${p.prioridad === "alta" ? `<span class="tag late">${L.prio.alta}</span>` : ""}<button class="chk" data-act="toggle" data-id="${p._id}" aria-label="${L.marcarHecha}"></button></div>`; }).join("") || vacio("fecha", P.sinEntregas, P.sinEntregasD)}</div>
+    <div class="card"><h2>${P.promedio}</h2>${conNota.length ? conNota.map(m => { const q = promedioDe(m), [txt, tono] = textoNota(m); return `<div class="pmat"><div><span>${esc(m.nombre)}</span><b class="${q.prom >= NOTA_PASA ? "" : "mal"}">${fmtNota(q.prom)}</b></div><span class="meter pasa"><i style="width:${q.prom / NOTA_MAX * 100}%"></i></span><small class="ntxt ${tono}">${txt}</small></div>`; }).join("") : vacio("trofeo", P.sinNotas, P.sinNotasD)}</div></div>
+  <div class="grid halves" style="margin-top:16px">${mats.map(m => {
+    const ps = uni.filter(p => p.materia === m._id);
+    return `<div class="card"><div class="mhead"><span class="tile t" style="--c:${esc(m.color)}">${icon("libro", 20)}</span><div><h2>${esc(m.nombre)}</h2>${m.profesor || m.horario ? `<div class="muted small">${esc([m.profesor, m.horario].filter(Boolean).join(", "))}</div>` : ""}</div>
+      <button class="icon-btn" data-act="delMateria" data-id="${m._id}" aria-label="${L.borrarMateria}">${X_ICON}</button></div>
+      <div class="list">${ps.map(p => pendienteRow(p, { area: false, materia: false })).join("") || `<div class="muted small" style="padding:6px 0">${L.sinPendientes}</div>`}</div>
+      ${plegable(P.anadirTarea, formPendiente("universidad", m._id))}${notasDe(m)}</div>`;
   }).join("")}
-    <div class="card"><h2>${L.agregarMateria}</h2>
-      <form class="add" data-form="materia" style="margin-top:0">
-        <input name="nombre" placeholder="${L.nombreMateria}" required autocomplete="off">
-        <input name="profesor" placeholder="${L.profesor}" autocomplete="off">
-        <input name="horario" placeholder="${L.horario}" autocomplete="off">
-        <button class="primary">${L.agregarMateria}</button></form></div>
-  </div>
-  <h3 class="sec">${L.otrosUni}</h3>
-  <div class="card"><div class="list">${sueltos.map(p => pendienteRow(p, { area: false })).join("") || `<div class="muted small">${L.sinSueltos}</div>`}</div>${formPendiente("universidad")}</div>`;
+    <div class="card"><h2>${L.otrosUni}</h2><div class="list">${sueltos.map(p => pendienteRow(p, { area: false })).join("") || `<div class="muted small">${L.sinSueltos}</div>`}</div>${plegable(P.anadirTarea, formPendiente("universidad"))}</div></div>`;
 }
 
 function viewTrabajo() {
-  const L = T(), t = today(), tareas = tareasProyecto(addDays(t, 6));
+  const L = T(), P = L.pro, t = today(), tareas = tareasProyecto(addDays(t, 6));
   const abiertas = list("tareas").filter(x => (Number(x.avance) || 0) < 100);
-  return `<div class="grid mid">
+  return pageHead(L.nav.trabajo, P.trabSub(abiertos("trabajo").length, tareas.length), `<a class="primary" href="/trabajo/">${icon("trabajo")}${P.abrirProy}</a>`) + `<div class="grid mid">
     ${seccionPendientes("trabajo", L.pendTrabajo)}
     <div class="side">
-      <a class="card area" href="/trabajo/" style="--c:var(--a-trabajo)"><h2>${L.proyectosCurva} <span class="more">${L.abrir} →</span></h2>
-        <div class="small">${L.proyTareas(Object.keys(state.data.iniciativas).length, abiertas.length)}</div>
-        <div class="muted small" style="margin-top:4px">${L.comoAntes}</div></a>
+      <a class="card nava" href="/trabajo/"><span class="tile t" style="--c:var(--a-trabajo)">${icon("sube", 22)}</span><span><b>${L.proyectosCurva}</b><small>${L.proyTareas(Object.keys(state.data.iniciativas).length, abiertas.length)}</small></span>${icon("der", 22)}</a>
       <div class="card"><h2>${L.tareasSemana} <span class="cnt">${tareas.length}</span></h2>
         <div class="list">${tareas.sort((a, b) => a.fin.localeCompare(b.fin)).map(tareaRow).join("") || `<div class="muted small">${L.nadaVence}</div>`}</div></div>
     </div></div>`;
@@ -305,18 +332,19 @@ function viewTrabajo() {
 
 const subPersonal = () => `<div class="seg" style="margin-bottom:14px"><a class="segl${state.view === "personal" ? " on" : ""}" href="#personal">${T().fin.general}</a><a class="segl${state.view === "finanzas" ? " on" : ""}" href="#finanzas">${T().fin.tab}</a></div>`;
 function viewPersonal() {
-  const L = T(), t = today(), habs = list("habitos").sort((a, b) => (a.orden || 0) - (b.orden || 0));
-  return `${subPersonal()}<div class="grid mid">
-    ${seccionPendientes("personal", L.pendPersonal)}
-    <div class="side"><div class="card"><h2>${L.habitosHoy} <span class="cnt">${habs.filter(h => h.hechos?.[t]).length}/${habs.length}</span></h2>
-      <div class="list">${habs.map(h => { const on = !!h.hechos?.[t], r = habitStreak(h); return `<div class="row${on ? " done" : ""}${flash === h._id ? " just" : ""}">
-        <button class="chk${on ? " on" : ""}" data-act="habit" data-id="${h._id}" aria-label="${L.marcarHabito}"></button>
-        <div class="tt"><b>${esc(h.nombre)}</b><div class="meta">${r ? `<span class="flame">🔥 ${L.nDias(r)}</span>` : L.sinRacha}</div></div>
-        <div class="dots7" title="${L.ux.semana7}">${[6, 5, 4, 3, 2, 1, 0].map(i => `<i class="${h.hechos?.[addDays(t, -i)] ? "on" : ""}"></i>`).join("")}</div>
-        <button class="icon-btn" data-act="delHabit" data-id="${h._id}" aria-label="${L.borrarHabito}">${X_ICON}</button></div>`; }).join("") || `<div class="muted small">${L.ejemplosHabitos}</div>`}</div>
-      <form class="add" data-form="habito"><input name="nombre" placeholder="${L.nuevoHabito}" required autocomplete="off"><button class="primary">${L.agregar}</button></form></div>
-      <div class="card"><h2>${L.proximamente}</h2><div class="muted small">${L.personalPronto}</div></div></div>
-  </div>`;
+  const L = T(), P = L.pro, t = today(), habs = list("habitos").sort((a, b) => (a.orden || 0) - (b.orden || 0)), dias = [6, 5, 4, 3, 2, 1, 0].map(i => addDays(t, -i)), hoyH = habs.filter(h => h.hechos?.[t]).length;
+  const lunes0 = addDays(mondayOf(t), -77), semanas = Array.from({ length: 12 }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(lunes0, w * 7 + d))), f = fin.resumen();
+  const formHabito = `<form class="add" data-form="habito"><input name="nombre" placeholder="${L.nuevoHabito}" aria-label="${L.nuevoHabito}" required autocomplete="off"><button class="primary">${L.agregar}</button></form>`;
+  return subPersonal() + pageHead(L.nav.personal, P.persSub(abiertos("personal").length, hoyH, habs.length)) + `
+  <div class="grid fmain"><div class="col"><div class="card"><h2>${P.habitos} <span class="cnt">${hoyH}/${habs.length}</span></h2>
+      ${habs.length ? `<div class="hrow hh"><span></span>${dias.map(d => `<small class="${d === t ? "hoy" : ""}">${L.diasC[weekday(d)]}</small>`).join("")}<span></span></div>
+      ${habs.map(h => { const r = habitStreak(h); return `<div class="hrow${flash === h._id ? " just" : ""}"><div class="tt"><b>${esc(h.nombre)}</b><div class="meta" title="${P.mejor(habitMejor(h))}">${r ? `<span class="flame">${icon("racha", 15)}${L.nDias(r)}</span>` : ""}<span>${P.ultimos30(habit30(h))}</span></div></div>
+        ${dias.map(d => `<button class="hday${h.hechos?.[d] ? " on" : ""}${d === t ? " hoy" : ""}" data-act="habit" data-id="${h._id}" data-d="${d}" aria-pressed="${!!h.hechos?.[d]}" aria-label="${esc(P.marcarDia(h.nombre, fmtDate(d)))}" title="${fmtDate(d)}">${icon("ok", 18)}</button>`).join("")}
+        <button class="icon-btn" data-act="delHabit" data-id="${h._id}" aria-label="${L.borrarHabito}">${X_ICON}</button></div>`; }).join("")}${plegable(L.nuevoHabito, formHabito)}` : vacio("racha", P.sinHabitos, L.ejemplosHabitos) + formHabito}</div>
+    ${seccionPendientes("personal", L.pendPersonal)}</div>
+    <div class="side">${habs.length ? `<div class="card"><h2>${P.constancia}</h2><div class="hm">${semanas.map((w, k) => `<div class="hmw"><small>${!k || dateOf(w[0]).getMonth() !== dateOf(semanas[k - 1][0]).getMonth() ? L.mesesC[dateOf(w[0]).getMonth()] : ""}</small>${w.map(d => { const v = habitShare(d); return `<i class="hc${d > t ? " fut" : ""}" style="--v:${v ? 0.2 + v * 0.8 : 0}" title="${fmtDate(d)}: ${Math.round(v * 100)} %"></i>`; }).join("")}</div>`).join("")}</div>
+      <div class="hmk"><small>${P.menos}</small>${[0, 0.35, 0.6, 0.8, 1].map(v => `<i class="hc" style="--v:${v}"></i>`).join("")}<small>${P.mas}</small></div></div>` : ""}
+      <a class="card nava" href="#finanzas"><span class="tile t" style="--c:var(--accent-d)">${icon("ahorro", 22)}</span><span><b>${f.ingresos ? fin.fmt(f.queda) : P.abrirFin}</b><small>${f.ingresos ? P.dinero : P.dineroVacio}</small></span>${icon("der", 22)}</a></div></div>`;
 }
 
 fin = crearFinanzas({ state, store: () => store, T, esc, today, newId, toast, render: () => render(), getLang, fmtDate });
@@ -334,7 +362,7 @@ const NAV = [
 ];
 MODULES.filter(m => m.nav).forEach(m => { const i = NAV.findIndex(n => n.view === m.nav.after); NAV.splice(i >= 0 ? i + 1 : NAV.length, 0, { view: m.nav.view, icon: m.nav.icon, mod: m }); });
 const navLabel = n => n.mod ? n.mod.nav.label() : T().nav[n.view];
-const VIEWS = [...NAV.map(n => n.view), ...MODULES.filter(m => !m.nav).map(m => m.id)];
+const VIEWS = [...new Set([...NAV.map(n => n.view), ...MODULES.filter(m => !m.nav).map(m => m.id)])];
 function buildNav() {
   $("#tabs").innerHTML = NAV.map(n => `<a class="tab" href="#${n.view}" data-view="${n.view}"><span class="pill"><svg class="ms" viewBox="0 0 24 24" aria-hidden="true"><path d="${n.icon}"/></svg></span><span>${esc(navLabel(n))}</span></a>`).join("");
 }
@@ -400,10 +428,14 @@ $("#main").addEventListener("click", e => {
   else if (act === "snooze") posponer(id);
   else if (act === "rango") { state.rango = b.dataset.r; render(); }
   else if (act === "habit") {
-    const h = state.data.habitos[id], was = !!h.hechos?.[today()], r = b.getBoundingClientRect(); flash = id; habitToggle(h);
-    if (!was) { vibrar(); const hs = list("habitos"); if (hs.length > 1 && hs.every(x => x.hechos?.[today()])) { confetti(r.left + 11, r.top + 11); toast(L.ux.habitosCompletos); } }
+    const h = state.data.habitos[id], dia = b.dataset.d || today(), was = !!h.hechos?.[dia], r = b.getBoundingClientRect(); flash = id; habitToggle(h, dia);
+    if (!was && dia === today()) { vibrar(); const hs = list("habitos"); if (hs.length > 1 && hs.every(x => x.hechos?.[today()])) { confetti(r.left + 11, r.top + 11); toast(L.ux.habitosCompletos); } }
   }
   else if (act === "delHabit") { if (confirm(L.confirmBorrarHabito)) store.remove("habitos", id); }
+  else if (act === "uniForm") { state.uniForm = !state.uniForm; render(); if (state.uniForm) document.querySelector('form[data-form=materia] input')?.focus(); }
+  else if (act === "delNota") {
+    const m = state.data.materias[id]; if (!m) return; store.save("materias", { ...m, notas: (m.notas || []).filter(x => x.id !== b.dataset.n) }); toast(L.borrado, () => store.save("materias", { ...m }));
+  }
   else if (act === "delMateria") {
     const n = abiertos("universidad").filter(p => p.materia === id).length;
     if (confirm(L.confirmBorrarMateria(n))) { list("pendientes").filter(p => p.materia === id).forEach(p => store.remove("pendientes", p._id)); store.remove("materias", id); }
@@ -425,14 +457,20 @@ $("#main").addEventListener("submit", e => {
     nuevoPendiente({ titulo: v.titulo, area: f.dataset.area, materia: f.dataset.materia, fecha: v.fecha, prioridad: v.prioridad });
   } else if (kind === "materia") {
     const n = Object.keys(state.data.materias).length;
-    store.save("materias", { _id: newId(), nombre: v.nombre.trim(), profesor: v.profesor.trim(), horario: v.horario.trim(), color: COLORES[n % COLORES.length], orden: n + 1 });
+    store.save("materias", { _id: newId(), nombre: v.nombre.trim(), profesor: v.profesor.trim(), horario: v.horario.trim(), color: COLORES[n % COLORES.length], orden: n + 1 }); state.uniForm = false;
+  } else if (kind === "nota") {
+    const m = state.data.materias[f.dataset.materia]; if (!m) return;
+    store.save("materias", { ...m, notas: [...(m.notas || []), { id: newId(), n: v.n.trim(), p: Number(v.p), v: v.v === "" ? null : Number(v.v) }] });
   } else if (kind === "habito") {
     store.save("habitos", { _id: newId(), nombre: v.nombre.trim(), hechos: {}, orden: list("habitos").length + 1 });
   }
   f.reset(); document.activeElement?.blur(); deferred = false; render();
 });
 
-$("#main").addEventListener("change", e => { if (!store) return; for (const m of MODULES) { const el = e.target.closest(`[data-${m.prefix}]`); if (el && m.onChange?.(el)) return; } });
+$("#main").addEventListener("change", e => { if (!store) return;
+  const nota = e.target.closest("[data-nota]");
+  if (nota) { const [mid, nid] = nota.dataset.nota.split("."), m = state.data.materias[mid]; if (!m || !nota.checkValidity()) { nota.reportValidity(); return; } nota.blur(); store.save("materias", { ...m, notas: m.notas.map(x => x.id === nid ? { ...x, v: nota.value === "" ? null : Number(nota.value) } : x) }); return; }
+  for (const m of MODULES) { const el = e.target.closest(`[data-${m.prefix}]`); if (el && m.onChange?.(el)) return; } });
 
 /* ---------- Interacciones: completar, deshacer, posponer, editar, arrastrar, deslizar ---------- */
 const rest = restTimer({ labels: () => T().ux });
@@ -523,6 +561,7 @@ $("#main").addEventListener("input", e => { if (e.target.closest("form.quick")) 
 const pal = document.createElement("div"); pal.className = "pal hidden"; pal.id = "pal";
 pal.innerHTML = `<div class="palbox" role="dialog" aria-modal="true"><div class="palin"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg><input id="palIn" autocomplete="off"></div><div class="chips" id="palChips"></div><div class="pallist" id="palList"></div><div class="palhelp" id="palHelp"></div></div>`;
 document.body.appendChild(pal);
+const PAL_ICO = { "→": "der", "+": "mas", "$": "ahorro", "◐": "sol", "A": "idioma", "○": "lista" };
 let palItems = [], palSel = 0, palHelpMode = false;
 const VIEW_KEYS = VIEWS;
 function palBuild() {
@@ -554,7 +593,7 @@ function palBuild() {
   const ir = items.findIndex(it => it.ico === "→" && n.length >= 3 && norm(it.label).endsWith(n));
   if (ir > 0) items.unshift(...items.splice(ir, 1));
   palItems = items; palSel = Math.min(palSel, Math.max(0, items.length - 1));
-  $("#palList").innerHTML = items.map((it, i) => `<button class="palitem${i === palSel ? " on" : ""}" data-i="${i}"><span class="pico">${esc(it.ico)}</span><span><b>${esc(it.label)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span>${i === palSel ? `<kbd>↵</kbd>` : ""}</button>`).join("");
+  $("#palList").innerHTML = items.map((it, i) => `<button class="palitem${i === palSel ? " on" : ""}" data-i="${i}"><span class="pico">${PAL_ICO[it.ico] ? icon(PAL_ICO[it.ico], 18) : esc(it.ico)}</span><span><b>${esc(it.label)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span>${i === palSel ? `<kbd>↵</kbd>` : ""}</button>`).join("");
   $("#palList .on")?.scrollIntoView({ block: "nearest" });
 }
 function palOpen(help = false) {
@@ -647,10 +686,12 @@ async function boot() {
 function renderLogin() {
   const L = T();
   $("#tabs").classList.add("hidden"); $("#fab").classList.add("hidden"); $("#btnOut").classList.add("hidden"); $("#userName").textContent = "";
-  $("#main").innerHTML = `<div class="login">
-    <div class="logo" style="margin:0 auto;width:52px;height:52px;border-radius:14px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 20c6 0 6-16 18-16"/></svg></div>
-    <h2>Way App</h2><p>${L.loginTexto}</p>
-    <button class="primary" id="btnIn">${L.ingresar}</button></div>`;
+  $("#main").innerHTML = `<div class="login card">
+    <div class="logo"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 20c6 0 6-16 18-16"/></svg></div>
+    <h2>${L.pro.login}</h2>
+    <ul>${L.pro.loginPuntos.map(([i, x]) => `<li><span class="tile t" style="--c:var(--accent-d)">${icon(i)}</span>${x}</li>`).join("")}</ul>
+    <button class="gbtn" id="btnIn"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>${L.ingresar}</button>
+    <p class="small">${L.pro.loginNota}</p></div>`;
   $("#btnIn").onclick = async () => {
     const p = new fb.authM.GoogleAuthProvider();
     try { await fb.authM.signInWithPopup(fb.auth, p); }
