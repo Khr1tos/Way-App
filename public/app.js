@@ -53,7 +53,7 @@ const moduleCtx = { state: null, store: () => store, T, esc, today, addDays, new
   flash: () => flash, setFlash: id => { flash = id; }, restStart: s => rest.start(s), restStop: () => rest.stop(), pub: null, google: null,
   X: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>` };
 const MODULES = [];
-const COLS = ["pendientes", "materias", "habitos", "gym", "gym_rutina", "gym_logs", "gym_peso", ...FIN_COLS, "ing_dias", "ing_cfg", "ing_tarjetas", "ing_errores", "cal_cache", "cal_cfg", "cal_puente"];
+const COLS = ["pendientes", "materias", "habitos", "gym", "gym_rutina", "gym_logs", "gym_peso", "gym_ses", ...FIN_COLS, "ing_dias", "ing_cfg", "ing_tarjetas", "ing_errores", "cal_cache", "cal_cfg", "cal_puente"];
 const state = { view: "inicio", rango: "hoy", gymDay: null, finMes: null, user: null, local: true, ready: false, pending: false, clima: null,
   data: { tareas: {}, iniciativas: {}, ...Object.fromEntries(COLS.map(c => [c, {}])) } };
 moduleCtx.state = state;
@@ -372,7 +372,7 @@ function render() {
   }
   if (flash) setTimeout(() => { flash = null; }, 0);
   quickChips();
-  gym.sync();
+  gym.sync(); if (state.view === "finanzas") fin.despues();
   if (m.querySelector("canvas[data-g3d]")) attach3d(m);
 }
 let entering = true;

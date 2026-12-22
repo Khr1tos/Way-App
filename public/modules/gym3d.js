@@ -16,7 +16,7 @@ const D = Math.PI / 180, VER = "?v=11";
 const SEAT = { hip: [88, 4, 0], kn: [88] }, SITAT = [0, 0.565, 0.02];
 const EX = {
   // De pie, para el mapa corporal de la semana (no es un ejercicio).
-  _cuerpo: { cam: "map", eq: [], hold: "none", floor: 0, base: { grip: 0.25, sup: -30, arm: [0, 24, 0, 0], el: 8, hip: [0, 5, 0] }, A: {}, B: {}, musc: [] },
+  _cuerpo: { cam: "map", eq: [], hold: "none", floor: 0, base: { grip: 0.25, sup: -30, arm: [0, 13, 0, 0], el: 8, hip: [0, 5, 0] }, A: {}, B: {}, musc: [] },
   press_inclinado: { cam: "side", eq: ["incline:35"], hold: "db", at: [0, 0.535, -0.03], root: [-55], base: { hip: [42, 6, 0], kn: [95], grip: 1 },
     A: { arm: [12, 72, 0, 0], el: 100, sup: -40 }, B: { arm: [86, 14, 0, 0], el: 6, sup: -40 }, musc: ["chest", "shoulders", "triceps"] },
   press_banca: { cam: "side", eq: ["bench"], hold: "bar", at: [0, 0.515, 0.2], root: [-90], base: { hip: [-18, 10, 0], kn: [88], an: 10, grip: 1, sup: -120 },
@@ -403,8 +403,8 @@ function init(THREE) {
   const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(studio, 0.03).texture; scene.environmentIntensity = 0.55; pm.dispose();
   keyLight = new T.DirectionalLight(0xfff8f0, 2.7); keyLight.position.set(2.2, 4.2, 2.8); keyLight.castShadow = true; keyLight.shadow.mapSize.set(1024, 1024); keyLight.shadow.bias = -0.0006; keyLight.shadow.normalBias = 0.012; keyLight.shadow.radius = 3;
   Object.assign(keyLight.shadow.camera, { left: -1.7, right: 1.7, top: 1.9, bottom: -1.7, near: 0.5, far: 10 }); scene.add(keyLight, keyLight.target); keyLight.target.position.set(0, 0.8, 0);
-  const rim = new T.DirectionalLight(0xB9A2FF, 2.6); rim.position.set(-3, 2.8, -3); scene.add(rim);
-  const rim2 = new T.DirectionalLight(0xffffff, 0.9); rim2.position.set(3, 2, -3.5); scene.add(rim2);
+  rim = new T.DirectionalLight(0xB9A2FF, 2.6); rim.position.set(-3, 2.8, -3); scene.add(rim);
+  rim2 = new T.DirectionalLight(0xffffff, 0.9); rim2.position.set(3, 2, -3.5); scene.add(rim2);
   palette();
   const std = o => new T.MeshStandardMaterial(o);
   mats = {
@@ -532,7 +532,7 @@ function props(ex) {
 
 /* ---------- Encuadre ---------- */
 const CAMS = { back: [[2.5, 1.55, -2.5], [0, 0.95, 0]], map: [[0, 1.05, 3.6], [0, 0.95, 0]], side: [[3.4, 1.05, 0.9], [0, 0.78, -0.05]], front: [[1.5, 1.25, 3.3], [0, 0.95, 0]], three: [[2.3, 1.3, 2.7], [0, 0.95, 0]] };
-const boxes = {}, fits = {};
+const boxes = {}, fits = {}; let rim, rim2;
 function boxOf(key, ex) {
   if (boxes[key]) return boxes[key];
   const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9], v = new T.Vector3();
@@ -580,6 +580,9 @@ function frame(key, t, w, h, muscIds, o = {}) {
   highlight(o.heat ? Object.entries(o.heat).map(([m, v]) => [MUSC3D[m] || [], v]) : levelsOf(ex, muscIds));
   mats.skin.emissiveIntensity = o.heat ? 0.35 : 0.42 + 0.22 * (0.5 + 0.5 * Math.sin(t / 380));
   fit(key, ex, w / h, o.yaw || 0, o.zoom || 1);
+  // En el mapa corporal las luces giran con la cámara y son neutras: así la espalda se ve tan clara como el frente y el morado solo significa trabajo.
+  const y = o.heat ? o.yaw || 0 : 0, c = Math.cos(y), n = Math.sin(y), luz = (l, X, Y, Z) => l.position.set(X * c + Z * n, Y, Z * c - X * n);
+  luz(keyLight, 2.2, 4.2, 2.8); luz(rim, -3, 2.8, -3); luz(rim2, 3, 2, -3.5); rim.color.set(o.heat ? 0xffffff : 0xB9A2FF); rim.intensity = o.heat ? 1 : 2.6;
   if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false);
   renderer.render(scene, camera);
   return true;
@@ -591,11 +594,12 @@ const HQ = typeof matchMedia !== "undefined" && matchMedia("(hover: hover) and (
 function orbit(cv, o) {
   let x0 = null, last = 0; cv.style.touchAction = "pan-y";
   cv.addEventListener("pointerdown", e => { x0 = e.clientX; o.spin = 0; cv.setPointerCapture(e.pointerId); cv.classList.add("grab"); });
-  cv.addEventListener("pointermove", e => { if (x0 == null) return; last = -(e.clientX - x0) * 0.011; x0 = e.clientX; o.yaw += last; o.drawn = false; cv.closest(".gfig")?.classList.add("turned"); });
+  cv.addEventListener("pointermove", e => { if (x0 == null) return; last = -(e.clientX - x0) * 0.011; x0 = e.clientX; o.yaw += last; yaws[cv.dataset.orbit] = o.yaw; o.drawn = false; cv.closest(".gfig")?.classList.add("turned"); });
   const up = () => { if (x0 == null) return; x0 = null; o.spin = Math.abs(last) > 0.02 ? last : 0; last = 0; o.drawn = false; cv.classList.remove("grab"); };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
   cv.addEventListener("keydown", e => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (d) { e.preventDefault(); o.yaw += d * 0.35; o.drawn = false; } });
 }
+const yaws = {}; // último giro de cada vista, para no perderlo al redibujar
 const live = new Map(); let raf = 0, io = null, last = 0;
 const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function loop(now) {
@@ -633,7 +637,7 @@ export async function attach3d(root = document) {
   const cvs = [...root.querySelectorAll("canvas[data-g3d]")].filter(c => !live.has(c)); if (!cvs.length) return;
   if (!(await gym3dReady())) return;
   io = io || new IntersectionObserver(es => es.forEach(e => { const o = live.get(e.target); if (o) o.visible = e.isIntersecting; }), { rootMargin: "80px" });
-  cvs.forEach((cv, i) => { live.set(cv, { fig: cv.dataset.g3d, musc: (cv.dataset.musc || "").split(",").filter(Boolean), offset: i * 430, visible: true, still: cv.dataset.still === "1", hq: cv.dataset.hq === "1", yaw: (+cv.dataset.yaw || 0) * D, zoom: +cv.dataset.zoom || 1, spin: 0, heat: cv.dataset.heat ? JSON.parse(cv.dataset.heat) : null }); if (cv.dataset.orbit) orbit(cv, live.get(cv)); io.observe(cv); cv.closest(".gfig")?.classList.add("g3d-on"); });
+  cvs.forEach((cv, i) => { live.set(cv, { fig: cv.dataset.g3d, musc: (cv.dataset.musc || "").split(",").filter(Boolean), offset: i * 430, visible: true, still: cv.dataset.still === "1", hq: cv.dataset.hq === "1", yaw: yaws[cv.dataset.orbit] ?? (+cv.dataset.yaw || 0) * D, zoom: +cv.dataset.zoom || 1, spin: 0, heat: cv.dataset.heat ? JSON.parse(cv.dataset.heat) : null }); if (cv.dataset.orbit) orbit(cv, live.get(cv)); io.observe(cv); cv.closest(".gfig")?.classList.add("g3d-on"); });
   if (!raf) raf = requestAnimationFrame(loop);
 }
 // Para generar imágenes fijas (widget): pose en el punto medio del movimiento.
