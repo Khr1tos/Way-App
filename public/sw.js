@@ -1,6 +1,6 @@
 // Cache básico para que Way App abra rápido y funcione sin señal.
-const CACHE = "wayapp-v14";
-const SHELL = ["/", "/index.html", "/app.js?v=11", "/gym-data.js?v=11", "/i18n.js?v=11", "/finanzas.js?v=11", "/ux.js?v=11", "/modules/ingles.js?v=11", "/modules/ingles-data.js?v=11", "/modules/gimnasio.js?v=11", "/modules/gym3d.js?v=11", "/modules/calendario.js?v=11", "/modules/calendario.css?v=11", "/modules/cal-texto.js?v=11", "/modules/cal-puente.js?v=11", "/manifest.webmanifest", "/trabajo/", "/trabajo/index.html", "/way-192.png", "/way-512.png", "/trabajo/plan.js?v=2", "/trabajo/presentar.js?v=2", "/trabajo/presentar.css?v=1"];
+const CACHE = "wayapp-v20";
+const SHELL = ["/", "/index.html", "/app.js?v=20", "/gym-data.js?v=20", "/i18n.js?v=20", "/finanzas.js?v=20", "/ux.js?v=20", "/ui.js?v=20", "/pro.css?v=20", "/modules/ingles.js?v=20", "/modules/ingles-data.js?v=20", "/modules/gimnasio.js?v=20", "/modules/gym3d.js?v=20", "/modules/calendario.js?v=20", "/modules/calendario.css?v=20", "/modules/cal-texto.js?v=20", "/modules/cal-puente.js?v=20", "/manifest.webmanifest", "/trabajo/", "/trabajo/index.html", "/way-192.png", "/way-512.png", "/trabajo/plan.js?v=2", "/trabajo/presentar.js?v=2", "/trabajo/presentar.css?v=1"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {

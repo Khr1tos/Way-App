@@ -9,9 +9,9 @@
 // Puente con el widget (colección pública widget_gym, ver firestore.rules):
 //   widget_gym/{AAAA-MM-DD} { done, at, src }   lo que se marca en el widget o en la app
 //   widget_gym/rutina       { dias: { "1": { title, items: [{ id, n, s, f }] } }, at }
-import { PLAN, FIG, MUSC, FIG_MUSC } from "../gym-data.js?v=11";
-import { has3d } from "./gym3d.js?v=11";
-import { icon, pageHead, vacio, variacion, lineas, barras } from "../ui.js?v=11";
+import { PLAN, FIG, MUSC, FIG_MUSC } from "../gym-data.js?v=20";
+import { has3d } from "./gym3d.js?v=20";
+import { icon, pageHead, vacio, variacion, lineas, barras } from "../ui.js?v=20";
 
 const TXT = {
   es: {

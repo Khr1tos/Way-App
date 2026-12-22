@@ -4,8 +4,8 @@
 //   ing_dias/{AAAA-MM-DD} { bloques: {i: min}, extra: min, retos: {i: 1}, diario, ok, total }
 //   ing_cfg/main { nivel, pista, meta, inicio, horasPrevias, semanas: {n: 1} }
 //   ing_tarjetas/{id} { es, en, tipo, caja, proximo, propia }     ing_errores/{id} { mal, bien, fecha }
-import { RUTINA, PLAN12, NIVELES, RETOS, FRASES, ERRORES, FALSE_FRIENDS } from "./ingles-data.js?v=11";
-import { icon, pageHead, vacio, plegable } from "../ui.js?v=11";
+import { RUTINA, PLAN12, NIVELES, RETOS, FRASES, ERRORES, FALSE_FRIENDS } from "./ingles-data.js?v=20";
+import { icon, pageHead, vacio, plegable } from "../ui.js?v=20";
 
 const TXT = {
   es: {

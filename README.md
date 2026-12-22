@@ -10,6 +10,7 @@ Es una app web sin framework (HTML, CSS y JavaScript) publicada en Firebase Host
 | --- | --- |
 | `public/index.html`, `public/app.js` | Way App: Inicio, Universidad, Trabajo, Gimnasio y Personal |
 | `public/finanzas.js` | Finanzas (en Personal): presupuesto mensual por categoría, ingresos, gastos fijos, deudas, ahorros y gastos del mes |
+| `public/ui.js`, `public/pro.css` | Estilo común: íconos (`icon`), encabezado de sección (`pageHead`), estado vacío (`vacio`), formulario plegable (`plegable`) y gráficas con lectura (`lineas`, `barras`). Úsalos en las secciones nuevas |
 | `public/ux.js` | Interacciones: lenguaje natural (`#área`, `!alta`, `$gasto`), confeti, contadores, gestos y temporizador de descanso |
 | `public/modules/` | Secciones como módulos independientes. Hoy: `ingles.js` (+ `ingles-data.js` con el contenido de la guía A1→C1) |
 | `public/modules/calendario.js`, `calendario.css` | Calendario: mes, semana y agenda con Google Calendar, pendientes, tareas de proyectos, clases y gimnasio |
@@ -28,9 +29,10 @@ Es una app web sin framework (HTML, CSS y JavaScript) publicada en Firebase Host
 | Colección | Uso |
 | --- | --- |
 | `pendientes` | Tareas de todas las áreas: `titulo`, `area` (universidad, trabajo, personal), `materia`, `fecha`, `prioridad`, `hecha`, `hechaEl`, `origen` |
-| `materias` | `nombre`, `profesor`, `horario`, `color` |
+| `materias` | `nombre`, `profesor`, `horario`, `color`, `notas: [{ id, n, p, v }]` (nombre, porcentaje y nota de 0 a 5; `v` nulo si aún no se califica) |
 | `habitos` | `nombre`, `hechos` (mapa de fechas) |
 | `gym` | Un documento por fecha con los ejercicios hechos |
+| `gym_ses` | Un documento por fecha al terminar un entrenamiento guiado: `min`, `vol`, `series`, `dia` |
 | `fin_categorias`, `fin_meses`, `fin_fijos`, `fin_movs`, `fin_deudas`, `fin_ahorros` | Finanzas. Los pagos de fijos y deudas y los aportes a ahorros se guardan como gastos del mes en `fin_movs` |
 | `ing_dias`, `ing_cfg`, `ing_tarjetas`, `ing_errores` | Inglés: minutos por bloque y día, retos, diario, plan, tarjetas Leitner y registro de errores |
 | `cal_cache`, `cal_cfg`, `cal_puente` | Calendario: copia de los eventos de Google (la fuente es Google), qué se muestra y la clave y URL de la conexión permanente |

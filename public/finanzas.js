@@ -4,7 +4,7 @@
 //   fin_fijos {nombre, monto, dia, categoria}          fin_movs {fecha, mes, monto, categoria, nota, fijoId?, deudaId?, ahorroId?}
 //   fin_deudas {nombre, saldoInicial, cuota, tasa, dia} fin_ahorros {nombre, meta, inicial}
 // Los pagos de fijos y deudas y los aportes a ahorros se guardan como gastos del mes (fin_movs), así cuentan en "Te queda".
-import { icon, pageHead, vacio, plegable, variacion, lineas, barras } from "./ui.js?v=11";
+import { icon, pageHead, vacio, plegable, variacion, lineas, barras } from "./ui.js?v=20";
 export const FIN_COLS = ["fin_categorias", "fin_meses", "fin_fijos", "fin_movs", "fin_deudas", "fin_ahorros"];
 
 export function crearFinanzas(ctx) {
