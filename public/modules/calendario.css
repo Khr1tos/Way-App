@@ -111,3 +111,27 @@ a.ghost.sm,.clk{display:inline-flex;align-items:center;text-decoration:none}
   .tabs .tab:not(.on) .pill+span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .tabs .tab .pill+span{white-space:nowrap}
 }
+
+/* Horario semanal, reservar tiempo y conexión permanente */
+.cblk{text-decoration:none}
+.cblk.clase,.cblk.gym{background:color-mix(in srgb,var(--c) 12%,var(--card));border-left-style:dashed}
+.cev.clase::before,.cev.gym::before{background:transparent;border:1.5px dashed var(--c)}
+.cay{margin:-4px 0 8px}
+.cres{display:flex;align-items:center;gap:8px;padding:8px;margin:0 -8px;border-radius:12px;cursor:grab}
+.cres:hover{background:var(--card-2)}
+.cres span{flex:1;overflow-wrap:anywhere}.cres b{font-weight:500;display:block}.cres small{color:var(--muted);font-size:12.5px}
+.csombra{position:absolute;left:2px;right:2px;height:46px;border:2px dashed var(--accent-d);border-radius:8px;background:color-mix(in srgb,var(--accent-d) 16%,transparent);font-size:12px;font-weight:500;padding:2px 6px;pointer-events:none;z-index:4}
+.chor summary{cursor:pointer;font-weight:500;list-style:none;display:flex;font-size:16px}
+.chor summary::-webkit-details-marker{display:none}
+.chor summary::after{content:"›";margin-left:auto;color:var(--muted);font-size:20px;line-height:1;transition:transform .2s}
+.chor[open] summary::after{transform:rotate(90deg)}
+.chor .cay{margin:8px 0}
+.chl{display:flex;flex-direction:column;gap:4px;font-size:13px;margin-top:10px}
+.chl input{width:100%;height:40px;border:1px solid var(--outline-v);border-radius:12px;padding:0 10px;background:transparent;color:var(--ink)}
+.chl small{color:var(--muted);font-size:12px}
+.chg{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+.cperm{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.cpasos{margin:0 0 16px;padding-left:22px;display:grid;gap:10px;font-size:14px}
+.cpasos .ghost{margin-top:6px}
+.ccod{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card-2);color:var(--muted);font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.cperm span{flex:1}.cperm .link{flex:none;padding-right:0}

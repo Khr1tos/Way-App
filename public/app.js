@@ -53,7 +53,7 @@ const moduleCtx = { state: null, store: () => store, T, esc, today, addDays, new
   flash: () => flash, setFlash: id => { flash = id; }, restStart: s => rest.start(s), restStop: () => rest.stop(), pub: null, google: null,
   X: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>` };
 const MODULES = [];
-const COLS = ["pendientes", "materias", "habitos", "gym", "gym_rutina", "gym_logs", "gym_peso", ...FIN_COLS, "ing_dias", "ing_cfg", "ing_tarjetas", "ing_errores", "cal_cache", "cal_cfg"];
+const COLS = ["pendientes", "materias", "habitos", "gym", "gym_rutina", "gym_logs", "gym_peso", ...FIN_COLS, "ing_dias", "ing_cfg", "ing_tarjetas", "ing_errores", "cal_cache", "cal_cfg", "cal_puente"];
 const state = { view: "inicio", rango: "hoy", gymDay: null, finMes: null, user: null, local: true, ready: false, pending: false, clima: null,
   data: { tareas: {}, iniciativas: {}, ...Object.fromEntries(COLS.map(c => [c, {}])) } };
 moduleCtx.state = state;
@@ -61,7 +61,7 @@ const ingles = crearIngles(moduleCtx);
 MODULES.push(ingles);
 const gym = crearGimnasio(moduleCtx);
 MODULES.push(gym);
-const calendario = crearCalendario(moduleCtx);
+const calendario = crearCalendario(moduleCtx, { gymPlan: gym.planOf });
 MODULES.push(calendario);
 const { itemsOf, gymDone, gymShare, gymStreak } = gym;
 const mondayOf = iso => addDays(iso, -((weekday(iso) + 6) % 7));
@@ -537,6 +537,7 @@ function palBuild() {
       items.push({ ico: "$", label: `${L.ux.gasto}: ${fin.fmt(g.monto)}`, sub: [state.data.fin_categorias[g.categoria]?.nombre, g.nota].filter(Boolean).join(" · "),
         run: () => { fin.onSubmit("finMov", { monto: g.monto, categoria: g.categoria, nota: g.nota, fecha: today() }); toast(`${L.ux.gasto}: ${fin.fmt(g.monto)}`); } });
     } else {
+      const ev = calendario.leerEvento(q); if (ev) items.push(ev); // con hora clara, primero el evento
       const t = parseTarea(q, { materias: list("materias"), area: ["universidad", "trabajo", "personal"].includes(state.view) ? state.view : "personal", fecha: today() });
       if (t.titulo) {
         $("#palChips").innerHTML = chipsDe(t);

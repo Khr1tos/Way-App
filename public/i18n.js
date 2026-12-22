@@ -3,7 +3,7 @@ const es = {
   ux: {
     paleta: "Escribe una tarea, un gasto o a dónde ir…", crear: "Crear tarea", irA: "Ir a", buscarEn: "Pendiente",
     gasto: "Registrar gasto", gastoAyuda: "Empieza con $ para un gasto: $25000 mercado",
-    ayudaPaleta: "Prueba: “Entregar taller mañana #uni !alta” o “$18000 almuerzo”",
+    ayudaPaleta: "Prueba: “Entregar taller mañana #uni !alta”, “Reunión viernes 3 pm” o “$18000 almuerzo”",
     deshacer: "Deshacer", hecha: "Hecha", borrada: "Borrada", movidaA: f => `Movida a ${f}`, editada: "Guardado",
     posponer: "Pasar a mañana", editar: "Toca el texto para editarlo", arrastra: "Arrastra a Hoy o Mañana",
     siguiente: "Lo siguiente", nadaSiguiente: "Todo al día. Buen trabajo.",

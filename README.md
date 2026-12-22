@@ -12,7 +12,9 @@ Es una app web sin framework (HTML, CSS y JavaScript) publicada en Firebase Host
 | `public/finanzas.js` | Finanzas (en Personal): presupuesto mensual por categoría, ingresos, gastos fijos, deudas, ahorros y gastos del mes |
 | `public/ux.js` | Interacciones: lenguaje natural (`#área`, `!alta`, `$gasto`), confeti, contadores, gestos y temporizador de descanso |
 | `public/modules/` | Secciones como módulos independientes. Hoy: `ingles.js` (+ `ingles-data.js` con el contenido de la guía A1→C1) |
-| `public/modules/calendario.js`, `calendario.css` | Calendario: mes, semana y agenda con Google Calendar, pendientes y tareas de proyectos |
+| `public/modules/calendario.js`, `calendario.css` | Calendario: mes, semana y agenda con Google Calendar, pendientes, tareas de proyectos, clases y gimnasio |
+| `public/modules/cal-texto.js` | Lee horarios ("Lun y Mié 6–8 pm") y eventos escritos ("Reunión mañana 3 pm") |
+| `public/modules/cal-puente.js` | Script de Apps Script para la conexión permanente con Google Calendar |
 | `public/i18n.js` | Textos en español e inglés |
 | `public/gym-data.js` | Plan semanal y dibujos de cada ejercicio, tomados del widget de Android "Daily Workout" |
 | `public/trabajo/index.html` | La hoja de ruta original (To-Do, Portafolio, Roadmap y Curva S) |
@@ -29,7 +31,7 @@ Es una app web sin framework (HTML, CSS y JavaScript) publicada en Firebase Host
 | `gym` | Un documento por fecha con los ejercicios hechos |
 | `fin_categorias`, `fin_meses`, `fin_fijos`, `fin_movs`, `fin_deudas`, `fin_ahorros` | Finanzas. Los pagos de fijos y deudas y los aportes a ahorros se guardan como gastos del mes en `fin_movs` |
 | `ing_dias`, `ing_cfg`, `ing_tarjetas`, `ing_errores` | Inglés: minutos por bloque y día, retos, diario, plan, tarjetas Leitner y registro de errores |
-| `cal_cache`, `cal_cfg` | Calendario: copia de los eventos de Google (la fuente es Google) y qué calendarios se muestran |
+| `cal_cache`, `cal_cfg`, `cal_puente` | Calendario: copia de los eventos de Google (la fuente es Google), qué se muestra y la clave y URL de la conexión permanente |
 | `iniciativas`, `tareas`, `cortes` | Hoja de ruta y Curva S (sin cambios) |
 
 Si Firebase no carga, la app pasa a modo local y guarda en el navegador.
@@ -45,6 +47,8 @@ Si Firebase no carga, la app pasa a modo local y guarda en el navegador.
 ## Google Calendar
 
 El permiso se pide al pulsar **Conectar Google Calendar** (`googleAcceso` en `app.js`), no al ingresar. Dura 1 hora: mientras está vigente la app sincroniza sola cada 5 minutos; al vencer se ve la última copia y se renueva con **Actualizar**. Requiere, una sola vez, habilitar la [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=way-app-jhon) en el proyecto `way-app-jhon`.
+
+**Conexión permanente** (opcional, sin vencimiento): en Calendario › Conexión permanente › Configurar, la app genera un script con una clave privada para publicarlo en Google Apps Script como aplicación web ("Ejecutar como: Yo", "Acceso: Cualquier usuario"). La app le habla por POST; el script solo acepta la clave correcta y solo toca calendarios y eventos. Si cambia el guion en `cal-puente.js`, hay que pegarlo y publicar una versión nueva.
 
 ## Probar y publicar
 
