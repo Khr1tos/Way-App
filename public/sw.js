@@ -1,6 +1,6 @@
 // Cache básico para que Way App abra rápido y funcione sin señal.
-const CACHE = "wayapp-v10";
-const SHELL = ["/", "/index.html", "/app.js?v=10", "/gym-data.js?v=10", "/i18n.js?v=10", "/finanzas.js?v=10", "/ux.js?v=10", "/modules/ingles.js?v=10", "/modules/ingles-data.js?v=10", "/modules/gimnasio.js?v=10", "/modules/gym3d.js?v=10", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/trabajo/", "/trabajo/index.html"];
+const CACHE = "wayapp-v12";
+const SHELL = ["/", "/index.html", "/app.js?v=10", "/gym-data.js?v=10", "/i18n.js?v=10", "/finanzas.js?v=10", "/ux.js?v=10", "/modules/ingles.js?v=10", "/modules/ingles-data.js?v=10", "/modules/gimnasio.js?v=10", "/modules/gym3d.js?v=10", "/manifest.webmanifest", "/way-192.png", "/way-512.png", "/trabajo/", "/trabajo/index.html", "/trabajo/plan.js?v=1", "/trabajo/presentar.js?v=1", "/trabajo/presentar.css?v=1"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {

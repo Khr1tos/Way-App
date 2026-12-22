@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trabajo | Way App</title>
-<meta name="claude:search" content="Gestor personal de proyectos con lista de tareas, portafolio de iniciativas, roadmap tipo Gantt por meses y curva S de plan contra real. Se usa desde el celular o el PC para marcar tareas hechas, ajustar fechas y ver el avance. Diseño limpio en púrpura suave con tarjetas y gráfico de líneas.">
+<meta name="claude:search" content="Gestor personal de proyectos: tareas, portafolio, roadmap, curva S y presentación.">
 <meta name="theme-color" content="#4E8F2F">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/way-192.png">
+<link rel="apple-touch-icon" href="/way-192.png">
 <script>try{var t=localStorage.getItem("wayapp_theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
   /* Trabajo conserva el verde original de la hoja de ruta; el resto de Way usa púrpura */
@@ -213,6 +213,7 @@
     .addrow input:first-child{grid-column:1/-1}
   }
 </style>
+<link rel="stylesheet" href="/trabajo/presentar.css?v=1">
 </head>
 <body>
 <header>
@@ -226,6 +227,7 @@
       <button class="tab" data-view="portafolio">Portafolio</button>
       <button class="tab" data-view="roadmap">Roadmap</button>
       <button class="tab" data-view="curva">Curva S</button>
+      <button class="tab" data-view="presentar">Presentar</button>
     </nav>
     <div class="who">
       <button class="themebtn" id="btnTheme" title="Modo claro / oscuro" aria-label="Cambiar modo claro u oscuro" onclick="var r=document.documentElement,t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('wayapp_theme',t)}catch(e){}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
@@ -239,6 +241,8 @@
 <div class="toast" id="toast"></div>
 
 <script type="module">
+import { esPlan, calcularPlan, repartirEtapas } from "/trabajo/plan.js?v=1";
+import { crearPresentar, EVIDENCIA, CAMPOS, faltantes } from "/trabajo/presentar.js?v=1";
 /* =====================================================================
    CONFIGURACIÓN DE FIREBASE
    Pega aquí el objeto firebaseConfig de tu proyecto
@@ -264,16 +268,7 @@ const TSTATE = {done:["Hecha","tg-done"],late:["Vencida","tg-late"],run:["En cur
 const MESES = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
 const MESES_L = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const RESP = "Jhon Alexander Osma";
-
-/* ---------- Datos iniciales (desde el Excel) ---------- */
-const SEED = {"P":[{"c":"P-001","n":"Depuración de workspaces de Power BI: inventario de dashboards, modelos y fuentes; retiro de lo que está en desuso","t":"Mejora","f":"Gobierno de datos y BI","p":"Alta","e":"En curso","w":1,"d":"Inventario completo por workspace; reportes y fuentes obsoletos archivados o eliminados","m":"Primer paso del frente: sin inventario no se puede centralizar. Validar con cada dueño antes de eliminar."},{"c":"P-002","n":"Estructura centralizada de workspaces por área: nomenclatura, permisos y responsables","t":"Proyecto","f":"Gobierno de datos y BI","p":"Alta","e":"Planeado","w":2,"d":"Mapa de workspaces aprobado; reportes migrados; matriz de accesos por rol","m":"Depende de P-001."},{"c":"P-003","n":"Portal de búsqueda y acceso centralizado a dashboards, aplicativos y enlaces","t":"Power Apps","f":"Gobierno de datos y BI","p":"Media","e":"Planeado","w":2,"d":"Portal publicado con buscador y catálogo por área; número de usuarios activos","m":"Se alimenta del inventario de P-001 y la estructura de P-002. Definir si vive en Power Apps o en SharePoint."},{"c":"P-004","n":"Documentación técnica y funcional de proyectos y aplicativos","t":"Mejora","f":"Gobierno de datos y BI","p":"Media","e":"Planeado","w":1,"d":"Ficha por activo (objetivo, fuentes, modelo, responsable, frecuencia de actualización); % de activos documentados","m":"Actividad continua: documentar cada entregable al cerrarlo. Las fichas pueden alojarse en la Biblioteca de UNA (P-007)."},{"c":"P-005","n":"UNA – Cierre del módulo de Onboarding","t":"Power Apps","f":"Universidad del Almidón (UNA)","p":"Alta","e":"En curso","w":1,"d":"Módulo en producción; colaboradores nuevos con ruta de onboarding asignada","m":"Desarrollo en curso. Listar pendientes y criterios de cierre con el usuario funcional."},{"c":"P-006","n":"UNA – Módulo de Evaluaciones: evaluación por módulo con calificación y registro de resultados","t":"Power Apps","f":"Universidad del Almidón (UNA)","p":"Media","e":"Planeado","w":2,"d":"Evaluaciones activas; % de aprobación por módulo y por colaborador","m":"Depende de P-005 (usuarios y rutas de formación)."},{"c":"P-007","n":"UNA – Módulo Biblioteca documental: carga, versiones, aprobación y consulta por planta","t":"Power Apps","f":"Universidad del Almidón (UNA)","p":"Media","e":"En curso","w":2,"d":"Biblioteca en producción; documentos de cada planta cargados y aprobados","m":"Avance previo: pantallas y flujos UNA_SubirArchivo / UNA_ObtenerPdf."},{"c":"P-008","n":"UNA – Agente de consulta sobre la documentación de la Biblioteca (IA)","t":"Proyecto","f":"Universidad del Almidón (UNA)","p":"Baja","e":"Planeado","w":2,"d":"Piloto con un área: el agente responde preguntas citando el documento fuente","m":"Depende de P-007 con documentos cargados y depurados. Validar con TI la herramienta permitida (p. ej. Copilot Studio) y las licencias."},{"c":"P-009","n":"Remapeo de indicadores 4C (Care, Customer, Capacity, Cost) para Resultados Canales 2.0","t":"Proyecto","f":"Resultados Canales 2.0","p":"Alta","e":"Planeado","w":2,"d":"Matriz de indicadores 4C por canal: definición, fórmula, fuente, frecuencia y responsable","m":"Define qué se mide; es el punto de partida del frente."},{"c":"P-010","n":"Reorganización de rutas y ubicaciones de los archivos fuente","t":"Mejora","f":"Resultados Canales 2.0","p":"Alta","e":"Planeado","w":1,"d":"Estructura de carpetas estándar en SharePoint; fuentes reubicadas y conexiones actualizadas","m":"Coordinar con P-001 para no romper reportes vigentes (FUP, L&D, FMS)."},{"c":"P-011","n":"Estandarización de la información de consumos y producción (agua, gas, vapor y energía)","t":"Proyecto","f":"Resultados Canales 2.0","p":"Alta","e":"Planeado","w":2,"d":"Tabla única de consumos y producción por canal, con unidades y periodicidad homologadas","m":"Relacionado con el aplicativo de monitoreo de utilities."},{"c":"P-012","n":"Remapeo de referencias maestras: productos, canales y centros de costo","t":"Proyecto","f":"Resultados Canales 2.0","p":"Alta","e":"Planeado","w":2,"d":"Tablas maestras validadas (producto – canal – centro de costo) sin duplicados","m":"Requiere validación con Costos / Finanzas."},{"c":"P-013","n":"Hub de Información: modelo de datos central de Canales 2.0","t":"Proyecto","f":"Resultados Canales 2.0","p":"Alta","e":"Planeado","w":3,"d":"Modelo semántico y dataflows compartidos que alimentan los dashboards","m":"Depende de P-010, P-011 y P-012."},{"c":"P-014","n":"Dashboard Resultados Canales 2.0: Seguridad, Calidad, Manufactura, Mantenimiento, Costos y RH","t":"Power BI","f":"Resultados Canales 2.0","p":"Alta","e":"Planeado","w":3,"d":"Dashboard publicado con las 6 vistas y usado en la revisión de resultados","m":"Depende de P-009 y P-013. Puede liberarse por vistas a medida que cada fuente quede lista."},{"c":"P-015","n":"Estandarización de dashboards e información del equipo EHS / Seguridad","t":"Power BI","f":"EHS / Seguridad","p":"Media","e":"Planeado","w":2,"d":"Indicadores, formatos de captura y diseño estándar para los reportes de EHS","m":"Alinear con la vista de Seguridad de P-014 para no duplicar indicadores."},{"c":"P-016","n":"Gestor de ideas, savings y proyectos: registro, control y seguimiento","t":"Proyecto","f":"Mejora continua","p":"Alta","e":"En curso","w":2,"d":"Registro único (DB Workshop) integrado con el Gestor de Ideas y el dashboard de Savings para gerencia","m":"Avance previo: dashboard Savings Ideas y tabla tblPortafolio."}],"T":[{"c":"P-001","n":"Inventariar workspaces, reportes, modelos semánticos y fuentes","i":"2026-12-15","f":"2026-12-23","a":70},{"c":"P-001","n":"Identificar dueño, uso real (métricas de uso) y última actualización de cada reporte","i":"2027-01-04","f":"2027-01-13","a":0},{"c":"P-001","n":"Clasificar cada activo: mantener, migrar, archivar o eliminar","i":"2027-01-14","f":"2027-01-20","a":0},{"c":"P-001","n":"Validar la clasificación con los dueños y respaldar los .pbix","i":"2027-01-21","f":"2027-01-25","a":0},{"c":"P-001","n":"Archivar o eliminar lo obsoleto y dejar el inventario final","i":"2027-01-26","f":"2027-01-28","a":0},{"c":"P-002","n":"Proponer estructura de workspaces por área y reglas de nomenclatura","i":"2027-02-01","f":"2027-02-12","a":0},{"c":"P-002","n":"Definir roles y matriz de accesos (administrador, miembro, lector)","i":"2027-02-15","f":"2027-02-26","a":0},{"c":"P-002","n":"Aprobar la estructura con jefatura y TI","i":"2027-03-01","f":"2027-03-05","a":0},{"c":"P-002","n":"Crear workspaces y migrar reportes vigentes","i":"2027-03-08","f":"2027-03-24","a":0},{"c":"P-002","n":"Comunicar la nueva estructura y accesos a los usuarios","i":"2027-03-25","f":"2027-03-31","a":0},{"c":"P-003","n":"Definir alcance y plataforma del portal (SharePoint o Power Apps)","i":"2027-09-13","f":"2027-09-17","a":0},{"c":"P-003","n":"Crear la lista de catálogo de enlaces (área, tipo, dueño, URL)","i":"2027-09-20","f":"2027-09-24","a":0},{"c":"P-003","n":"Cargar el catálogo a partir del inventario de workspaces","i":"2027-09-27","f":"2027-10-08","a":0},{"c":"P-003","n":"Construir el portal con buscador y filtros por área","i":"2027-10-11","f":"2027-10-22","a":0},{"c":"P-003","n":"Piloto con usuarios y publicación","i":"2027-10-25","f":"2027-10-29","a":0},{"c":"P-004","n":"Diseñar la plantilla de ficha técnica y funcional","i":"2027-02-01","f":"2027-02-05","a":0},{"c":"P-004","n":"Documentar los dashboards en producción (FUP, L&D, FMS, Savings)","i":"2027-02-08","f":"2027-04-30","a":0},{"c":"P-004","n":"Documentar los aplicativos Power Apps (UNA, utilities)","i":"2027-05-03","f":"2027-06-30","a":0},{"c":"P-004","n":"Documentar cada entregable 2027 al cerrarlo","i":"2027-07-01","f":"2027-11-30","a":0},{"c":"P-004","n":"Revisión anual de fichas y publicación en la biblioteca","i":"2027-12-01","f":"2027-12-17","a":0},{"c":"P-005","n":"Pantallas y flujo base del módulo de onboarding","i":"2026-10-01","f":"2026-11-30","a":100},{"c":"P-005","n":"Listar pendientes y criterios de cierre con el usuario funcional","i":"2027-01-04","f":"2027-01-08","a":0},{"c":"P-005","n":"Ajustes y corrección de errores","i":"2027-01-11","f":"2027-01-29","a":0},{"c":"P-005","n":"Pruebas con usuarios (UAT)","i":"2027-02-01","f":"2027-02-05","a":0},{"c":"P-005","n":"Paso a producción y capacitación","i":"2027-02-08","f":"2027-02-12","a":0},{"c":"P-006","n":"Diseñar el modelo de datos (preguntas, intentos, resultados)","i":"2027-03-01","f":"2027-03-12","a":0},{"c":"P-006","n":"Construir el banco de preguntas por módulo con cada área","i":"2027-03-15","f":"2027-04-02","a":0},{"c":"P-006","n":"Pantallas de evaluación y calificación automática","i":"2027-04-05","f":"2027-04-30","a":0},{"c":"P-006","n":"Reporte de resultados por módulo y colaborador","i":"2027-05-03","f":"2027-05-07","a":0},{"c":"P-006","n":"Pruebas y publicación","i":"2027-05-10","f":"2027-05-14","a":0},{"c":"P-007","n":"Pantallas y flujos de carga y visor PDF (UNA_SubirArchivo / UNA_ObtenerPdf)","i":"2026-09-15","f":"2026-10-30","a":100},{"c":"P-007","n":"Ajustar el esquema de SharePoint (planta, subproceso y módulo multivalor)","i":"2027-05-03","f":"2027-05-14","a":0},{"c":"P-007","n":"Depurar y cargar los documentos de cada planta","i":"2027-05-17","f":"2027-06-25","a":0},{"c":"P-007","n":"Probar el flujo de aprobación y versiones","i":"2027-06-28","f":"2027-07-09","a":0},{"c":"P-007","n":"Publicación y capacitación a editores y aprobadores","i":"2027-07-12","f":"2027-07-23","a":0},{"c":"P-008","n":"Validar con TI la herramienta permitida y las licencias","i":"2027-10-04","f":"2027-10-15","a":0},{"c":"P-008","n":"Depurar y estructurar los documentos fuente","i":"2027-10-18","f":"2027-11-05","a":0},{"c":"P-008","n":"Configurar el agente sobre la biblioteca documental","i":"2027-11-08","f":"2027-11-26","a":0},{"c":"P-008","n":"Piloto con un área","i":"2027-11-29","f":"2027-12-10","a":0},{"c":"P-008","n":"Ajustes y decisión de despliegue","i":"2027-12-13","f":"2027-12-17","a":0},{"c":"P-009","n":"Inventariar los indicadores actuales por canal","i":"2027-01-18","f":"2027-01-29","a":0},{"c":"P-009","n":"Clasificar los indicadores en Care, Customer, Capacity y Cost","i":"2027-02-01","f":"2027-02-12","a":0},{"c":"P-009","n":"Ficha por indicador: definición, fórmula, fuente, frecuencia y responsable","i":"2027-02-15","f":"2027-03-05","a":0},{"c":"P-009","n":"Validar la matriz 4C con los líderes de canal","i":"2027-03-08","f":"2027-03-19","a":0},{"c":"P-010","n":"Mapear la ubicación actual de los archivos fuente","i":"2027-03-01","f":"2027-03-12","a":0},{"c":"P-010","n":"Definir la estructura estándar de carpetas en SharePoint","i":"2027-03-15","f":"2027-03-19","a":0},{"c":"P-010","n":"Mover archivos y actualizar las conexiones de los reportes","i":"2027-03-22","f":"2027-04-09","a":0},{"c":"P-010","n":"Verificar la actualización programada de todos los reportes","i":"2027-04-12","f":"2027-04-16","a":0},{"c":"P-011","n":"Levantar las fuentes de agua, gas, vapor y energía","i":"2027-04-05","f":"2027-04-16","a":0},{"c":"P-011","n":"Homologar unidades, periodicidad y factores de conversión","i":"2027-04-19","f":"2027-04-30","a":0},{"c":"P-011","n":"Diseñar la tabla única de consumos y producción por canal","i":"2027-05-03","f":"2027-05-14","a":0},{"c":"P-011","n":"Construir la carga automática (Power Query / dataflow)","i":"2027-05-17","f":"2027-06-04","a":0},{"c":"P-011","n":"Validar con Utilities y Producción","i":"2027-06-07","f":"2027-06-11","a":0},{"c":"P-012","n":"Extraer los maestros actuales de productos, canales y centros de costo","i":"2027-05-03","f":"2027-05-14","a":0},{"c":"P-012","n":"Depurar duplicados y homologar códigos","i":"2027-05-17","f":"2027-06-04","a":0},{"c":"P-012","n":"Construir la tabla de correspondencia producto – canal – centro de costo","i":"2027-06-07","f":"2027-06-18","a":0},{"c":"P-012","n":"Validar con Costos / Finanzas","i":"2027-06-21","f":"2027-06-25","a":0},{"c":"P-013","n":"Diseñar el modelo (esquema estrella y dimensiones compartidas)","i":"2027-06-21","f":"2027-07-02","a":0},{"c":"P-013","n":"Dataflows de consumos y producción","i":"2027-07-06","f":"2027-07-23","a":0},{"c":"P-013","n":"Dataflows de maestros e indicadores 4C","i":"2027-07-26","f":"2027-08-13","a":0},{"c":"P-013","n":"Modelo semántico compartido y medidas base","i":"2027-08-16","f":"2027-09-03","a":0},{"c":"P-013","n":"Pruebas de actualización y permisos","i":"2027-09-06","f":"2027-09-10","a":0},{"c":"P-014","n":"Maqueta del dashboard y validación con jefatura","i":"2027-08-02","f":"2027-08-13","a":0},{"c":"P-014","n":"Vistas de Seguridad y Calidad","i":"2027-08-16","f":"2027-09-10","a":0},{"c":"P-014","n":"Vistas de Manufactura y Costos","i":"2027-09-13","f":"2027-10-08","a":0},{"c":"P-014","n":"Vistas de Mantenimiento y RH","i":"2027-10-11","f":"2027-10-29","a":0},{"c":"P-014","n":"Pruebas y ajustes con usuarios","i":"2027-11-01","f":"2027-11-12","a":0},{"c":"P-014","n":"Lanzamiento en la revisión de resultados","i":"2027-11-15","f":"2027-11-26","a":0},{"c":"P-015","n":"Inventariar los reportes e indicadores actuales de EHS","i":"2027-07-06","f":"2027-07-16","a":0},{"c":"P-015","n":"Definir con EHS los indicadores y formatos de captura estándar","i":"2027-07-19","f":"2027-07-30","a":0},{"c":"P-015","n":"Rediseñar los dashboards con el estándar","i":"2027-08-02","f":"2027-08-20","a":0},{"c":"P-015","n":"Validación y publicación","i":"2027-08-23","f":"2027-08-27","a":0},{"c":"P-016","n":"Dashboard Savings Ideas para gerencia","i":"2026-11-02","f":"2026-12-11","a":100},{"c":"P-016","n":"Tabla única de portafolio en DB Workshop","i":"2026-12-01","f":"2026-12-14","a":100},{"c":"P-016","n":"Integrar el Gestor de Ideas (Forms) al registro único","i":"2027-01-11","f":"2027-01-29","a":0},{"c":"P-016","n":"Flujo de control y seguimiento: estados, responsables y alertas","i":"2027-02-01","f":"2027-02-26","a":0},{"c":"P-016","n":"Socializar con gerencia y áreas","i":"2027-03-01","f":"2027-03-12","a":0},{"c":"P-016","n":"Seguimiento mensual estable","i":"2027-03-15","f":"2027-03-31","a":0}]};
-function buildSeed(){
-  const ids={}, items=[], tasks=[];
-  SEED.P.forEach((p,i)=>{ const id=newId(); ids[p.c]=id;
-    items.push({_id:id,codigo:p.c,nombre:p.n,tipo:p.t,frente:p.f,prioridad:p.p,estado:p.e,peso:p.w,entregable:p.d,comentarios:p.m,responsable:RESP,orden:i+1}); });
-  SEED.T.forEach((t,i)=>tasks.push({_id:newId(),proyecto:ids[t.c],nombre:t.n,inicio:t.i,fin:t.f,avance:t.a,notas:"",orden:i+1}));
-  return {items,tasks};
-}
+const STAR = `<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg>`;
 
 /* ---------- Utilidades ---------- */
 function newId(){ return "i"+Date.now().toString(36)+Math.random().toString(36).slice(2,9); }
@@ -293,7 +288,7 @@ function ask(msg,okText="Aceptar"){ return new Promise(res=>{ const ov=document.
   ov.addEventListener("click",e=>{ if(e.target===ov||e.target.hasAttribute("data-n")) done(false); else if(e.target.hasAttribute("data-y")) done(true); }); }); }
 
 /* ---------- Estado ---------- */
-const state = { items:[], tasks:[], cortes:{}, view:"todo", q:"", fFrente:"", fEstado:"", tProj:"", tq:"", showDone:false,
+const state = { items:[], tasks:[], cortes:{}, cfg:{}, view:"todo", q:"", fFrente:"", fEstado:"", tProj:"", tq:"", showDone:false,
   expanded:new Set(), year:2027, ready:false, pending:false, user:null, local:true };
 let store = null;
 
@@ -325,18 +320,18 @@ function realNow(){ let num=0,den=0; for(const it of planItems()){ const w=pesoO
 /* ---------- Almacenamiento local ---------- */
 function localStore(){
   const KEY="roadmap_gestor_v2"; let subs=[];
-  const empty = () => ({iniciativas:{},tareas:{},cortes:{}});
-  const read = () => { try{ return JSON.parse(localStorage.getItem(KEY))||empty(); }catch(e){ return empty(); } };
+  const empty = () => ({iniciativas:{},tareas:{},cortes:{},trabajo_cfg:{}});
+  const read = () => { try{ return {...empty(),...JSON.parse(localStorage.getItem(KEY))}; }catch(e){ return empty(); } };
   let mem = read();
   const write = () => { try{ localStorage.setItem(KEY,JSON.stringify(mem)); }catch(e){} emit(); };
-  const emit = () => { state.items=Object.values(mem.iniciativas); state.tasks=Object.values(mem.tareas); state.cortes=mem.cortes||{}; state.ready=true; subs.forEach(f=>f()); };
+  const emit = () => { state.items=Object.values(mem.iniciativas); state.tasks=Object.values(mem.tareas); state.cortes=mem.cortes||{}; state.cfg=mem.trabajo_cfg.presentacion||{}; state.ready=true; subs.forEach(f=>f()); };
   return {
     subscribe(f){ subs.push(f); emit(); },
     save(col,obj){ mem[col][obj._id]={...obj,actualizado:Date.now()}; write(); },
     remove(col,id){ delete mem[col][id]; write(); },
     saveCorte(k,v){ if(v==null) delete mem.cortes[k]; else mem.cortes[k]=v; write(); },
     bulk(ops){ ops.forEach(o=>{ if(o.del) delete mem[o.col][o.id]; else mem[o.col][o.obj._id]=o.obj; }); write(); },
-    replaceAll(d){ mem={iniciativas:Object.fromEntries(d.items.map(i=>[i._id,i])),tareas:Object.fromEntries(d.tasks.map(t=>[t._id,t])),cortes:d.cortes||{}}; write(); }
+    replaceAll(d){ mem={...mem,iniciativas:Object.fromEntries(d.items.map(i=>[i._id,i])),tareas:Object.fromEntries(d.tasks.map(t=>[t._id,t])),cortes:d.cortes||{}}; write(); }
   };
 }
 
@@ -351,11 +346,12 @@ function firestoreStore(fs,db,uid){
       await b.commit().catch(fail); } }
   return {
     subscribe(f){
-      const on=(name,apply)=>fs.onSnapshot(col(name),{includeMetadataChanges:true},snap=>{ apply(snap); pend[name]=snap.metadata.hasPendingWrites; got[name]=true;
+      const on=(name,apply)=>fs.onSnapshot(col(name),{includeMetadataChanges:true},snap=>{ apply(snap); pend[name]=snap.metadata.hasPendingWrites; if(name in got) got[name]=true;
           state.pending=Object.values(pend).some(Boolean); state.ready=Object.values(got).every(Boolean); f(); },
         e=>{ console.error(e); toast("Error de lectura: "+e.code); });
       on("iniciativas",s=>state.items=s.docs.map(d=>({...d.data(),_id:d.id})));
       on("tareas",s=>state.tasks=s.docs.map(d=>({...d.data(),_id:d.id})));
+      on("trabajo_cfg",s=>{ const c=s.docs.find(d=>d.id==="presentacion"); state.cfg=c?c.data():{}; });
       on("cortes",s=>state.cortes=Object.fromEntries(s.docs.map(d=>[d.id,d.data().real])));
     },
     save(c,obj){ const d=strip(obj); d.actualizado=Date.now(); fs.setDoc(fs.doc(col(c),obj._id),d).catch(fail); },
@@ -414,7 +410,7 @@ function renderLogin(){
 $("#btnOut").onclick=()=>{ if(fb) fb.authM.signOut(fb.auth).then(()=>location.reload()); };
 
 /* ---------- Navegación ---------- */
-const VIEWS=["todo","portafolio","roadmap","curva"];
+const VIEWS=["todo","portafolio","roadmap","curva","presentar"];
 function fromHash(){ const h=location.hash.slice(1); if(VIEWS.includes(h)) state.view=h; }
 fromHash();
 addEventListener("hashchange",()=>{ fromHash(); if(state.ready) render(); });
@@ -423,6 +419,9 @@ addEventListener("online",updateSync); addEventListener("offline",updateSync);
 let wasNar=innerWidth<760; addEventListener("resize",()=>{ const n=innerWidth<760; if(n!==wasNar){ wasNar=n; if(state.ready) render(); } });
 function updateSync(){ const s=$("#sync"); s.className="sync"+(!navigator.onLine?" off":state.pending?" pending":"");
   s.title=!navigator.onLine?"Sin conexión: los cambios se suben al reconectar":state.pending?"Subiendo cambios…":(state.local?"Modo local":"Sincronizado"); }
+
+/* ---------- Presentar ---------- */
+const pres = crearPresentar({ state, esc, st, sorted, planAt, realNow, monthEnd, dayNum, todayIso, fmtDate, pct, sortTasks, taskState, MESES, STAR });
 
 /* ---------- Render ---------- */
 function render(){
@@ -434,9 +433,9 @@ function render(){
   const banner = state.local ? `<div class="banner"><b>Modo local.</b> Los datos se guardan solo en este navegador. Para sincronizar celular y PC, pega la configuración de Firebase en <code>index.html</code>.</div>` : "";
   let html;
   if(!state.items.length){
-    html=`<div class="empty"><div style="font-weight:600;color:var(--ink)">Aún no hay proyectos</div><div>Carga los 16 proyectos y 78 tareas del Excel, o crea uno nuevo.</div>
-      <button class="primary" data-act="seed">Cargar datos del Excel</button> <button class="ghost" data-act="newp" style="margin-top:12px">Crear proyecto</button></div>`;
-  } else html = state.view==="portafolio"?viewPortafolio():state.view==="roadmap"?viewRoadmap():state.view==="curva"?viewCurva():viewTodo();
+    html=`<div class="empty"><div style="font-weight:600;color:var(--ink)">Aún no hay proyectos</div><div>Restaura un respaldo o crea el primero.</div>
+      <button class="primary" data-act="restore">Abrir archivo</button> <button class="ghost" data-act="newp" style="margin-top:12px">Crear proyecto</button></div>`;
+  } else html = state.view==="portafolio"?viewPortafolio():state.view==="roadmap"?viewRoadmap():state.view==="curva"?viewCurva():state.view==="presentar"?pres.vista():viewTodo();
   const sx=scrollX, sy=scrollY; $("#main").innerHTML=banner+html; scrollTo(sx,sy);
 }
 function sorted(list){ return [...list].sort((a,b)=>(a.orden??999)-(b.orden??999)||String(a.codigo).localeCompare(b.codigo)); }
@@ -498,7 +497,7 @@ function viewPortafolio(){
     <select id="fEstado"><option value="">Todos los estados</option>${ESTADOS.map(e=>`<option ${e===state.fEstado?"selected":""}>${e}</option>`).join("")}</select>
     <button class="primary" data-act="newp">+ Proyecto</button></div>`;
   const body=Object.keys(groups).length?Object.entries(groups).map(([f,its])=>`<section class="group"><h2>${esc(f)} <span class="cnt">${its.length}</span></h2><div class="list">${its.map(card).join("")}</div></section>`).join(""):`<div class="empty">Ningún proyecto coincide con los filtros.</div>`;
-  const foot=`<div class="foot"><button class="ghost" data-act="csv">Exportar CSV</button><button class="ghost" data-act="backup">Descargar respaldo</button><button class="ghost" data-act="restore">Restaurar respaldo</button></div>`;
+  const foot=`<div class="foot"><button class="ghost" data-act="csv">Exportar CSV</button><button class="ghost" data-act="backup">Descargar respaldo</button><button class="ghost" data-act="restore">Abrir respaldo o plan</button></div>`;
   return kpis()+tools+body+foot;
 }
 function card(i){
@@ -506,7 +505,7 @@ function card(i){
   const fechas=s.inicio!=null?`${fmtDate(s.inicioIso)} → ${fmtDate(s.finIso)}`:`<i>Sin tareas con fechas</i>`;
   return `<button class="item" data-edit="${i._id}">
     <div class="top"><span class="code">${esc(i.codigo)}</span><span class="pill"><span class="dot" style="background:${ESTADO_COLOR[i.estado]||"var(--e-def)"}"></span>${esc(i.estado)}</span></div>
-    <div class="nm">${esc(i.nombre)}</div>
+    <div class="nm">${i.bandera?`<span class="flag" title="Proyecto bandera">${STAR}</span> `:""}${esc(i.nombre)}</div>
     <div class="meta"><span class="chip">${esc(i.tipo)}</span><span class="chip">${esc(i.prioridad)}</span><span class="chip">${s.done}/${s.n} tareas</span>${s.late?`<span class="tag tg-late">${s.late} vencida${s.late>1?"s":""}</span>`:""}<span>${fechas}</span></div>
     <div class="prog"><div class="track"><div class="fill" style="width:${av}%"></div></div><span>${av}%</span></div></button>`;
 }
@@ -590,7 +589,7 @@ function viewCurva(){
 const opt=(arr,v)=>arr.map(o=>`<option ${o===v?"selected":""}>${esc(o)}</option>`).join("");
 function modal(html){ const ov=document.createElement("div"); ov.className="ov"; ov.innerHTML=html; document.body.appendChild(ov);
   ov.addEventListener("click",e=>{ if(e.target===ov||e.target.closest("[data-close]")) ov.remove(); }); return ov; }
-function nextCode(){ const n=state.items.map(i=>parseInt(String(i.codigo).replace(/\D/g,""))||0); return "P-"+String((n.length?Math.max(...n):0)+1).padStart(3,"0"); }
+function nextCode(){ const n=state.items.map(i=>parseInt(String(i.codigo).replace(/\D/g,""))||0); const pre=String(sorted(state.items).at(-1)?.codigo||"P-1").match(/^\D*/)[0]||"P-"; return pre+String((n.length?Math.max(...n):0)+1).padStart(3,"0"); }
 
 /* Ajusta el estado del proyecto cuando sus tareas cambian */
 function autoEstado(pid){
@@ -604,6 +603,34 @@ function toggleTask(id){
   const done=(Number(t.avance)||0)>=100;
   store.save("tareas",{...t,avance:done?(t.prev??0):100,prev:done?null:(Number(t.avance)||0)});
   autoEstado(t.proyecto);
+}
+
+function casoHtml(it){
+  const c=it.caso||{}, listo=CAMPOS.length-faltantes(it).length;
+  const ta=(k,l,h)=>`<div class="f full"><label for="c_${k}">${l}</label><textarea id="c_${k}" name="caso_${k}" rows="2" placeholder="${h}">${esc(c[k])}</textarea></div>`;
+  const tx=(k,l,h)=>`<div class="f"><label for="c_${k}">${l}</label><input id="c_${k}" name="caso_${k}" value="${esc(c[k])}" placeholder="${h}"></div>`;
+  return `<details class="caso" ${state.view==="presentar"?"open":""}><summary>Ficha de valor <small>${listo} de ${CAMPOS.length} campos clave</small></summary>
+    <label class="flagrow"><input type="checkbox" name="bandera" ${it.bandera?"checked":""}> Proyecto bandera: tiene su propia lámina</label>
+    <div class="fg">${ta("valor","Qué gana el negocio","Una frase, sin nombrar la herramienta")}${ta("problema","Qué pasa hoy y por qué importa","Qué falla, a quién afecta y qué riesgo o costo trae")}${ta("propuesta","Qué propones","Qué cambia en el proceso, los datos y la herramienta")}
+      ${ta("kpi","Indicador que va a cambiar","Horas, fallas, uso, cumplimiento…")}${tx("base","Valor de hoy","Vacío si falta medirlo")}${tx("meta","Meta","Acordada con quien valida")}${tx("actual","Resultado medido","Solo con evidencia")}${tx("validador","Quién lo valida","Dueño del proceso o Finanzas")}
+      <div class="f"><label for="c_ev">Evidencia</label><select id="c_ev" name="caso_evidencia">${Object.entries(EVIDENCIA).map(([k,l])=>`<option value="${k}" ${k===(c.evidencia||"hipotesis")?"selected":""}>${l}</option>`).join("")}</select></div>${tx("patrocinador","Patrocinador","Quién lo respalda")}
+      ${ta("decision","Decisión que pides","Qué debe aprobar o asignar la reunión")}${ta("aporte","Tu aporte (no se muestra al presentar)","Qué hiciste tú y qué hizo el equipo")}</div></details>`;
+}
+
+/* ---------- Plan de consolidación ---------- */
+async function aplicarPlan(d){
+  const r=calcularPlan(d,{items:state.items,tasks:state.tasks,newId,resp:RESP});
+  const mov=r.filas.reduce((a,x)=>a+x.movidas,0), nue=r.filas.reduce((a,x)=>a+x.nuevas,0);
+  const ov=modal(`<div class="md"><h3>${esc(d.nombre||"Plan de proyectos")}</h3>
+    <p style="margin:0 0 12px">Tus ${state.items.length} proyectos quedarían en ${r.filas.length+r.intactos.length}. Se conservan ${mov} tareas con sus fechas y avances, y se agregan ${nue}. El avance de cada proyecto se recalcula desde sus tareas.</p>
+    ${r.faltan.length?`<div class="banner">No encontré ${esc(r.faltan.join(", "))}. Sus tareas no se van a incluir.</div>`:""}
+    ${r.intactos.length?`<div class="banner">Se quedan como están: ${esc(r.intactos.join(", "))}.</div>`:""}
+    <table class="ptable"><thead><tr><th>Proyecto</th><th>Agrupa</th><th>Tareas</th></tr></thead><tbody>${r.filas.map(x=>`<tr><td><b>${esc(x.codigo)}</b> ${esc(x.nombre)}</td><td>${esc(x.agrupa.join(", ")||(x.existe?"Ya existe":"Nuevo"))}</td><td>${x.movidas}${x.nuevas?` + ${x.nuevas}`:""}</td></tr>`).join("")}</tbody></table>
+    <p style="color:var(--muted);font-size:13px">Al aplicar se descarga primero un respaldo. Para volver atrás, ábrelo desde Portafolio.</p>
+    <div class="acts" style="justify-content:flex-end"><button class="ghost" data-close>Cancelar</button><button class="primary" data-ok>Aplicar plan</button></div></div>`);
+  ov.querySelector("[data-ok]").onclick=()=>{ backup();
+    const ops=[...r.ops]; if(d.presentacion) ops.push({col:"trabajo_cfg",obj:{...d.presentacion,...state.cfg,_id:"presentacion"}});
+    store.bulk(ops); ov.remove(); state.fFrente=state.tProj=""; toast("Plan aplicado"); };
 }
 
 function openProject(id){
@@ -625,13 +652,16 @@ function openProject(id){
       <div class="f full"><label>Entregable / indicador</label><textarea name="entregable">${esc(it.entregable)}</textarea></div>
       <div class="f full"><label>Comentarios</label><textarea name="comentarios">${esc(it.comentarios)}</textarea></div>
     </div>
+    ${casoHtml(it)}
     ${isNew?`<div style="color:var(--muted);font-size:12px;margin-top:8px">Después de guardar, agrega sus tareas: las fechas y el avance del proyecto salen de ellas.</div>`:`<h4>Tareas</h4>
     <div class="mini">${tasks.length?tasks.map(t=>taskRow(t,false)).join(""):`<div style="padding:12px;color:var(--muted)">Sin tareas todavía.</div>`}</div>
-    <div class="addrow"><input id="ntName" placeholder="Nueva tarea…"><input type="date" id="ntA" aria-label="Inicio"><input type="date" id="ntB" aria-label="Fin"><button type="button" class="ghost" data-addtask>Agregar</button></div>`}
+    <div class="addrow"><input id="ntName" placeholder="Nueva tarea…"><input type="date" id="ntA" aria-label="Inicio"><input type="date" id="ntB" aria-label="Fin"><button type="button" class="ghost" data-addtask>Agregar</button></div>
+    <button type="button" class="ghost" data-etapas style="margin-top:8px">Crear las 6 etapas entre esas fechas</button>`}
     <div class="err" id="ferr"></div>
     <div class="acts"><div>${isNew?"":`<button type="button" class="danger" data-del>Eliminar</button>`}</div>
       <div style="display:flex;gap:8px"><button type="button" class="ghost" data-close>Cerrar</button><button class="primary" type="submit">Guardar</button></div></div></form>`);
   const f=ov.querySelector("form");
+  if(state.view==="presentar") ov.querySelector(".caso").scrollIntoView();
   ov.addEventListener("click",e=>{
     const tg=e.target.closest("[data-toggle]"); if(tg){ toggleTask(tg.dataset.toggle); setTimeout(()=>{ ov.remove(); openProject(it._id); },30); return; }
     const tk=e.target.closest("[data-task]"); if(tk){ ov.remove(); openTask(tk.dataset.task); return; }
@@ -643,12 +673,20 @@ function openProject(id){
     store.save("tareas",{_id:newId(),proyecto:it._id,nombre:n,inicio:a,fin:b,avance:0,notas:"",orden:state.tasks.length+1});
     toast("Tarea agregada"); setTimeout(()=>{ ov.remove(); openProject(it._id); },30);
   });
+  ov.querySelector("[data-etapas]")?.addEventListener("click",()=>{
+    const a=$("#ntA").value, b=$("#ntB").value;
+    if(!a||!b||b<a) return $("#ferr").textContent="Pon arriba la fecha de inicio y la de fin del proyecto.";
+    const et=repartirEtapas(a,b); if(!et) return $("#ferr").textContent="Deja al menos 6 días hábiles entre las dos fechas.";
+    store.bulk(et.map((e,k)=>({col:"tareas",obj:{_id:newId(),proyecto:it._id,...e,avance:0,notas:"",orden:state.tasks.length+1+k}})));
+    toast("6 etapas agregadas"); setTimeout(()=>{ ov.remove(); openProject(it._id); },30);
+  });
   ov.querySelector("[data-del]")?.addEventListener("click",async()=>{
     if(await ask(`¿Eliminar ${it.codigo} y sus ${tasks.length} tareas? No se puede deshacer.`,"Eliminar")){
       store.bulk([{col:"iniciativas",id:it._id,del:true},...tasks.map(t=>({col:"tareas",id:t._id,del:true}))]); ov.remove(); toast("Proyecto eliminado"); } });
   f.onsubmit=e=>{ e.preventDefault(); const v=Object.fromEntries(new FormData(f));
     if(!v.nombre.trim()) return $("#ferr").textContent="Escribe el nombre del proyecto.";
-    store.save("iniciativas",{...it,...v,nombre:v.nombre.trim(),frente:v.frente.trim()||"Sin frente",peso:Number(v.peso)||1});
+    const caso={...it.caso}; for(const k in v) if(k.startsWith("caso_")){ caso[k.slice(5)]=v[k].trim(); delete v[k]; }
+    store.save("iniciativas",{...it,...v,caso,bandera:f.bandera.checked,nombre:v.nombre.trim(),frente:v.frente.trim()||"Sin frente",peso:Number(v.peso)||1});
     ov.remove(); toast(isNew?"Proyecto creado":"Cambios guardados"); if(isNew) setTimeout(()=>openProject(it._id),60); };
 }
 
@@ -693,7 +731,7 @@ function exportCsv(){
 function backup(){ download(`Respaldo_roadmap_${todayIso()}.json`,JSON.stringify({version:2,items:state.items,tasks:state.tasks,cortes:state.cortes},null,1),"application/json"); }
 function restore(){
   const inp=document.createElement("input"); inp.type="file"; inp.accept=".json,application/json";
-  inp.onchange=async()=>{ try{ const d=JSON.parse(await inp.files[0].text()); if(!Array.isArray(d.items)) throw 0;
+  inp.onchange=async()=>{ try{ const d=JSON.parse(await inp.files[0].text()); if(esPlan(d)) return aplicarPlan(d); if(!Array.isArray(d.items)) throw 0;
       if(!(await ask(`Se reemplazarán tus datos por ${d.items.length} proyectos y ${(d.tasks||[]).length} tareas del respaldo. ¿Continuar?`,"Restaurar"))) return;
       await store.replaceAll({items:d.items,tasks:d.tasks||[],cortes:d.cortes||{}}); toast("Respaldo restaurado"); }
     catch(e){ toast("El archivo no es un respaldo válido"); } };
@@ -704,13 +742,15 @@ function restore(){
 $("#main").addEventListener("click",e=>{
   const tg=e.target.closest("[data-toggle]"); if(tg){ toggleTask(tg.dataset.toggle); return; }
   const tk=e.target.closest("[data-task]"); if(tk){ openTask(tk.dataset.task); return; }
+  const sr=e.target.closest("[data-star]"); if(sr){ const p=projById(sr.dataset.star); store.save("iniciativas",{...p,bandera:!p.bandera}); return; }
   const ed=e.target.closest("[data-edit]"); if(ed){ openProject(ed.dataset.edit); return; }
   const ex=e.target.closest("[data-exp]"); if(ex){ const id=ex.dataset.exp; state.expanded.has(id)?state.expanded.delete(id):state.expanded.add(id); render(); return; }
   const a=e.target.closest("[data-act]"); if(!a) return;
   const act=a.dataset.act;
   if(act==="newp") openProject(null);
   else if(act==="newt") openTask(null);
-  else if(act==="seed"){ const s=buildSeed(); store.bulk([...s.items.map(o=>({col:"iniciativas",obj:o})),...s.tasks.map(o=>({col:"tareas",obj:o}))]); toast(`${s.items.length} proyectos y ${s.tasks.length} tareas cargados`); }
+  else if(act==="present") pres.presentar();
+  else if(act==="pdf") pres.pdf();
   else if(act==="expall"){ if(state.expanded.size) state.expanded.clear(); else state.items.forEach(i=>state.expanded.add(i._id)); render(); }
   else if(act==="csv") exportCsv();
   else if(act==="backup") backup();
@@ -724,7 +764,8 @@ $("#main").addEventListener("input",e=>{
 });
 $("#main").addEventListener("change",e=>{
   const t=e.target;
-  if(t.id==="fFrente"){ state.fFrente=t.value; render(); }
+  if(t.dataset.cfg) store.save("trabajo_cfg",{...pres.cfg(),[t.dataset.cfg]:t.value.trim(),_id:"presentacion"});
+  else if(t.id==="fFrente"){ state.fFrente=t.value; render(); }
   else if(t.id==="fEstado"){ state.fEstado=t.value; render(); }
   else if(t.id==="tProj"){ state.tProj=t.value; render(); }
   else if(t.id==="showDone"){ state.showDone=t.checked; render(); }
