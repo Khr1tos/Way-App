@@ -17,7 +17,9 @@ Es una app web sin framework (HTML, CSS y JavaScript) publicada en Firebase Host
 | `public/modules/cal-puente.js` | Script de Apps Script para la conexión permanente con Google Calendar |
 | `public/i18n.js` | Textos en español e inglés |
 | `public/gym-data.js` | Plan semanal y dibujos de cada ejercicio, tomados del widget de Android "Daily Workout" |
-| `public/trabajo/index.html` | La hoja de ruta original (To-Do, Portafolio, Roadmap y Curva S) |
+| `public/trabajo/index.html` | Trabajo: To-Do, Portafolio, Roadmap, Curva S y la ficha de valor de cada proyecto |
+| `public/trabajo/presentar.js`, `presentar.css` | Pestaña Presentar: láminas a pantalla completa y PDF. No muestra comentarios ni notas |
+| `public/trabajo/plan.js` | Abre un archivo `way-plan` que agrupa proyectos sin perder tareas, fechas ni avances; también crea las 6 etapas |
 | `public/sw.js` | Cache para abrir rápido y funcionar sin señal |
 | `firestore.rules` | Reglas sugeridas: cada usuario solo ve sus datos |
 
@@ -32,7 +34,8 @@ Es una app web sin framework (HTML, CSS y JavaScript) publicada en Firebase Host
 | `fin_categorias`, `fin_meses`, `fin_fijos`, `fin_movs`, `fin_deudas`, `fin_ahorros` | Finanzas. Los pagos de fijos y deudas y los aportes a ahorros se guardan como gastos del mes en `fin_movs` |
 | `ing_dias`, `ing_cfg`, `ing_tarjetas`, `ing_errores` | Inglés: minutos por bloque y día, retos, diario, plan, tarjetas Leitner y registro de errores |
 | `cal_cache`, `cal_cfg`, `cal_puente` | Calendario: copia de los eventos de Google (la fuente es Google), qué se muestra y la clave y URL de la conexión permanente |
-| `iniciativas`, `tareas`, `cortes` | Hoja de ruta y Curva S (sin cambios) |
+| `iniciativas`, `tareas`, `cortes` | Hoja de ruta y Curva S. `iniciativas` puede llevar `caso` (ficha de valor) y `bandera`; `tareas`, `origen` (código del proyecto anterior) |
+| `trabajo_cfg` | Título, mensaje y tipo de reunión de la presentación |
 
 Si Firebase no carga, la app pasa a modo local y guarda en el navegador.
 
