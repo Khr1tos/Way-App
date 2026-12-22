@@ -10,7 +10,7 @@
 //   sc [protracción, elevación, rotación superior] · grip dedos · root [flexión, inclinación lateral, giro]
 // Anclaje: at = posición de la pelvis · floor = piso a esa altura · grip = manos a esa altura (barra).
 let T = null;
-const D = Math.PI / 180, VER = "?v=10";
+const D = Math.PI / 180, VER = "?v=11";
 
 /* ---------- Ejercicios ---------- */
 const SEAT = { hip: [88, 4, 0], kn: [88] }, SITAT = [0, 0.565, 0.02];
