@@ -5,6 +5,13 @@ const norm = s => String(s ?? "").trim().toLowerCase();
 
 export function esPlan(d) { return !!d && d.tipo === PLAN_TIPO && Array.isArray(d.proyectos) && d.proyectos.length > 0 && d.proyectos.every(p => p.codigo && p.nombre); }
 
+// Si el campo está vacío o sigue como lo dejó una versión anterior del plan, usa el texto nuevo; si lo cambiaste tú, lo conserva.
+const igual = (a, b) => String(a ?? "").trim() === String(b ?? "").trim();
+export const elegir = (actual, anterior, nuevo) => nuevo == null ? actual : igual(actual, "") || (anterior != null && igual(actual, anterior)) ? nuevo : actual;
+export function combinar(actual = {}, anterior = {}, nuevo = {}) {
+  const out = { ...actual }; for (const k in nuevo) out[k] = elegir(actual[k], anterior[k], nuevo[k]); return out;
+}
+
 export function calcularPlan(plan, { items, tasks, newId, resp }) {
   const porCodigo = new Map(items.map(i => [norm(i.codigo), i]));
   const usados = new Set(), ops = [], filas = [], faltan = [];
@@ -18,22 +25,19 @@ export function calcularPlan(plan, { items, tasks, newId, resp }) {
     });
     const estados = origen.map(i => i.estado), id = previo?._id || newId();
     const estado = previo?.estado || (estados.length && estados.every(e => e === "Completado") ? "Completado" : estados.some(e => ["En curso", "Completado"].includes(e)) ? "En curso" : "Planeado");
-    ops.push({ col: "iniciativas", obj: {
-      comentarios: "", tipo: "Proyecto", prioridad: "Media", responsable: resp, ...previo,
-      _id: id, codigo: p.codigo, nombre: p.nombre, frente: p.frente || previo?.frente || "Sin frente", estado,
-      ...(p.tipo && { tipo: p.tipo }), ...(p.prioridad && { prioridad: p.prioridad }),
-      peso: Number(p.peso) || previo?.peso || 1, entregable: p.entregable ?? previo?.entregable ?? "",
-      ...(p.comentarios && { comentarios: p.comentarios }),
-      // Lo que ya escribiste en la ficha gana sobre lo que trae el archivo.
-      caso: { ...p.caso, ...Object.fromEntries(Object.entries(previo?.caso || {}).filter(([, v]) => v !== "" && v != null)) },
-      bandera: previo?.bandera ?? !!p.bandera, orden: n + 1 } });
+    const ant = p.anterior || {}, textos = { nombre: p.nombre, frente: p.frente, tipo: p.tipo, prioridad: p.prioridad, peso: p.peso, entregable: p.entregable, comentarios: p.comentarios };
+    const base = { comentarios: "", entregable: "", tipo: "Proyecto", prioridad: "Media", frente: "Sin frente", peso: 1, responsable: resp };
+    const nuevo = Object.fromEntries(Object.entries(textos).filter(([, v]) => v != null));
+    ops.push({ col: "iniciativas", obj: { ...base, ...(previo ? combinar(previo, ant, nuevo) : nuevo),
+      _id: id, codigo: previo?.codigo || p.codigo, estado, caso: combinar(previo?.caso, ant.caso, p.caso),
+      bandera: previo?.bandera ?? !!p.bandera, orden: previo?.orden ?? n + 1 } });
     const propias = tasks.filter(t => previo && t.proyecto === previo._id);
     const movidas = tasks.filter(t => origen.some(o => o._id === t.proyecto));
     movidas.forEach(t => ops.push({ col: "tareas", obj: { ...t, proyecto: id, origen: t.origen || origen.find(o => o._id === t.proyecto).codigo } }));
     const ya = new Set([...propias, ...movidas].map(t => norm(t.nombre)));
     const nuevas = (p.tareasNuevas || []).filter(t => !ya.has(norm(t.nombre)));
     nuevas.forEach((t, k) => ops.push({ col: "tareas", obj: { _id: newId(), proyecto: id, nombre: t.nombre, inicio: t.inicio || "", fin: t.fin || "", avance: 0, notas: t.notas || "", orden: 1000 + n * 10 + k } }));
-    filas.push({ codigo: p.codigo, nombre: p.nombre, existe: !!previo, agrupa: origen.map(o => o.codigo), movidas: movidas.length, nuevas: nuevas.length });
+    filas.push({ codigo: p.codigo, nombre: ops.findLast(o => o.col === "iniciativas" && o.obj?._id === id).obj.nombre, existe: !!previo, agrupa: origen.map(o => o.codigo), movidas: movidas.length, propias: propias.length, nuevas: nuevas.length });
   });
   items.filter(i => usados.has(i._id)).forEach(i => ops.push({ col: "iniciativas", id: i._id, del: true }));
   const tocados = new Set(ops.filter(o => o.col === "iniciativas").map(o => o.del ? o.id : o.obj._id));

@@ -241,8 +241,8 @@
 <div class="toast" id="toast"></div>
 
 <script type="module">
-import { esPlan, calcularPlan, repartirEtapas } from "/trabajo/plan.js?v=1";
-import { crearPresentar, EVIDENCIA, CAMPOS, faltantes } from "/trabajo/presentar.js?v=1";
+import { esPlan, calcularPlan, combinar, repartirEtapas } from "/trabajo/plan.js?v=2";
+import { crearPresentar, EVIDENCIA, CAMPOS, faltantes } from "/trabajo/presentar.js?v=2";
 /* =====================================================================
    CONFIGURACIÓN DE FIREBASE
    Pega aquí el objeto firebaseConfig de tu proyecto
@@ -620,16 +620,16 @@ function casoHtml(it){
 /* ---------- Plan de consolidación ---------- */
 async function aplicarPlan(d){
   const r=calcularPlan(d,{items:state.items,tasks:state.tasks,newId,resp:RESP});
-  const mov=r.filas.reduce((a,x)=>a+x.movidas,0), nue=r.filas.reduce((a,x)=>a+x.nuevas,0);
+  const mov=r.filas.reduce((a,x)=>a+x.movidas+x.propias,0), nue=r.filas.reduce((a,x)=>a+x.nuevas,0);
   const ov=modal(`<div class="md"><h3>${esc(d.nombre||"Plan de proyectos")}</h3>
-    <p style="margin:0 0 12px">Tus ${state.items.length} proyectos quedarían en ${r.filas.length+r.intactos.length}. Se conservan ${mov} tareas con sus fechas y avances, y se agregan ${nue}. El avance de cada proyecto se recalcula desde sus tareas.</p>
+    <p style="margin:0 0 12px">${r.filas.every(x=>x.existe)?"Se actualizan los textos de tus proyectos. Lo que hayas escrito tú no cambia.":`Tus ${state.items.length} proyectos quedarían en ${r.filas.length+r.intactos.length}. El avance de cada proyecto se recalcula desde sus tareas.`} Se conservan ${mov} tareas con sus fechas y avances${nue?`, y se agregan ${nue}`:""}.</p>
     ${r.faltan.length?`<div class="banner">No encontré ${esc(r.faltan.join(", "))}. Sus tareas no se van a incluir.</div>`:""}
     ${r.intactos.length?`<div class="banner">Se quedan como están: ${esc(r.intactos.join(", "))}.</div>`:""}
-    <table class="ptable"><thead><tr><th>Proyecto</th><th>Agrupa</th><th>Tareas</th></tr></thead><tbody>${r.filas.map(x=>`<tr><td><b>${esc(x.codigo)}</b> ${esc(x.nombre)}</td><td>${esc(x.agrupa.join(", ")||(x.existe?"Ya existe":"Nuevo"))}</td><td>${x.movidas}${x.nuevas?` + ${x.nuevas}`:""}</td></tr>`).join("")}</tbody></table>
+    <table class="ptable"><thead><tr><th>Proyecto</th><th>Agrupa</th><th>Tareas</th></tr></thead><tbody>${r.filas.map(x=>`<tr><td><b>${esc(x.codigo)}</b> ${esc(x.nombre)}</td><td>${esc(x.agrupa.join(", ")||(x.existe?"Ya lo tienes":"Nuevo"))}</td><td>${x.movidas+x.propias}${x.nuevas?` + ${x.nuevas}`:""}</td></tr>`).join("")}</tbody></table>
     <p style="color:var(--muted);font-size:13px">Al aplicar se descarga primero un respaldo. Para volver atrás, ábrelo desde Portafolio.</p>
     <div class="acts" style="justify-content:flex-end"><button class="ghost" data-close>Cancelar</button><button class="primary" data-ok>Aplicar plan</button></div></div>`);
   ov.querySelector("[data-ok]").onclick=()=>{ backup();
-    const ops=[...r.ops]; if(d.presentacion) ops.push({col:"trabajo_cfg",obj:{...d.presentacion,...state.cfg,_id:"presentacion"}});
+    const ops=[...r.ops]; if(d.presentacion) { const {anterior,...np}=d.presentacion; ops.push({col:"trabajo_cfg",obj:{...combinar(state.cfg,anterior,np),_id:"presentacion"}}); }
     store.bulk(ops); ov.remove(); state.fFrente=state.tProj=""; toast("Plan aplicado"); };
 }
 
