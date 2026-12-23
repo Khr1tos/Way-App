@@ -4,7 +4,8 @@
 //   ing_dias/{AAAA-MM-DD} { bloques: {i: min}, extra: min, retos: {i: 1}, diario, ok, total }
 //   ing_cfg/main { nivel, pista, meta, inicio, horasPrevias, semanas: {n: 1} }
 //   ing_tarjetas/{id} { es, en, tipo, caja, proximo, propia }     ing_errores/{id} { mal, bien, fecha }
-import { RUTINA, PLAN12, NIVELES, RETOS, FRASES, ERRORES, FALSE_FRIENDS } from "./ingles-data.js?v=10";
+import { RUTINA, PLAN12, NIVELES, RETOS, FRASES, ERRORES, FALSE_FRIENDS } from "./ingles-data.js?v=21";
+import { icon, pageHead, vacio, plegable } from "../ui.js?v=21";
 
 const TXT = {
   es: {
@@ -13,7 +14,7 @@ const TXT = {
     nivel: "Tu nivel", horasTotal: (h, m) => `${h} de ${m} h de referencia para completarlo`, nivelListo: "Llegaste a las horas de referencia de C1.",
     faltan: (m, s) => `Con ${m} min diarios: ${s}`, semanasN: n => `≈ ${n} ${n === 1 ? "semana" : "semanas"}`, listoPrueba: n => `Ya tienes las horas: haz la prueba de salida para pasar a ${n}.`,
     rutina: "Rutina de hoy", iniciar: "Iniciar", pausar: "Pausar", seguir: "Seguir", terminar: "Terminar", cancelar: "Cancelar", guardar: "Guardar",
-    metaLograda: "¡Meta de inglés de hoy cumplida! 🎉", bloqueListo: b => `Bloque listo: ${b}`,
+    metaLograda: "¡Meta de inglés de hoy cumplida!", bloqueListo: b => `Bloque listo: ${b}`,
     practica: "Practica", modos: { traducir: "Traducir", error: "Corrige el error", ff: "False friends", repaso: "Repaso" },
     traduce: "Traduce al inglés", corrige: "Corrige la frase", significa: "¿Qué significa en realidad?", tuRespuesta: "Escribe tu respuesta…",
     comprobar: "Comprobar", correcto: "¡Correcto!", casi: "Casi. La respuesta es:", incorrecto: "La respuesta es:", contarBien: "La tenía bien", siguiente: "Siguiente",
@@ -24,7 +25,7 @@ const TXT = {
     diario: "Diario de hoy", diarioAyuda: "3 frases sobre tu día, en inglés", errores: "Registro de errores", mal: "Lo que dije", bien: "Lo correcto", agregar: "Agregar",
     tarjetas: "Mis tarjetas", frente: "Español", reverso: "Inglés", nTarjetas: n => `${n} tarjetas`, ajustes: "Ajustes del plan",
     pista: "Pista", metaMin: "Meta diaria (min)", inicio: "Inicio del plan", horasPrevias: "Horas previas", nivelActual: "Nivel actual",
-    resumenInicio: (m, meta, r) => `${m}/${meta} min hoy${r ? ` · 🔥 ${r}` : ""}`, minutosAgregados: m => `+${m} min de inglés`,
+    resumenInicio: (m, meta, r) => `${m}/${meta} min hoy${r ? `, racha ${r}` : ""}`, minutosAgregados: m => `+${m} min de inglés`,
   },
   en: {
     nav: "English", hoy: "Today", meta: m => `of ${m} min`, racha: "Streak", dias: n => `${n} ${n === 1 ? "day" : "days"}`, xp: "XP",
@@ -32,7 +33,7 @@ const TXT = {
     nivel: "Your level", horasTotal: (h, m) => `${h} of ${m} reference hours to complete it`, nivelListo: "You reached the C1 reference hours.",
     faltan: (m, s) => `At ${m} min a day: ${s}`, semanasN: n => `≈ ${n} ${n === 1 ? "week" : "weeks"}`, listoPrueba: n => `You have the hours: take the exit test to move up to ${n}.`,
     rutina: "Today's routine", iniciar: "Start", pausar: "Pause", seguir: "Resume", terminar: "Finish", cancelar: "Cancel", guardar: "Save",
-    metaLograda: "Today's English goal done! 🎉", bloqueListo: b => `Block done: ${b}`,
+    metaLograda: "Today's English goal done!", bloqueListo: b => `Block done: ${b}`,
     practica: "Practice", modos: { traducir: "Translate", error: "Fix the error", ff: "False friends", repaso: "Review" },
     traduce: "Translate into English", corrige: "Fix the sentence", significa: "What does it really mean?", tuRespuesta: "Type your answer…",
     comprobar: "Check", correcto: "Correct!", casi: "Almost. The answer is:", incorrecto: "The answer is:", contarBien: "I had it right", siguiente: "Next",
@@ -43,7 +44,7 @@ const TXT = {
     diario: "Today's journal", diarioAyuda: "3 sentences about your day, in English", errores: "Error log", mal: "What I said", bien: "Correct form", agregar: "Add",
     tarjetas: "My cards", frente: "Spanish", reverso: "English", nTarjetas: n => `${n} cards`, ajustes: "Plan settings",
     pista: "Track", metaMin: "Daily goal (min)", inicio: "Plan start", horasPrevias: "Previous hours", nivelActual: "Current level",
-    resumenInicio: (m, meta, r) => `${m}/${meta} min today${r ? ` · 🔥 ${r}` : ""}`, minutosAgregados: m => `+${m} min of English`,
+    resumenInicio: (m, meta, r) => `${m}/${meta} min today${r ? `, streak ${r}` : ""}`, minutosAgregados: m => `+${m} min of English`,
   },
 };
 const INTERVALOS = [1, 2, 4, 7, 15]; // días por caja de Leitner (Parte 8 de la guía)
@@ -183,7 +184,7 @@ export function crearIngles(ctx) {
     const fb = !P.estado ? "" : `<div class="fb ${P.estado}"><b>${P.estado === "ok" ? U.correcto : P.estado === "casi" ? U.casi : U.incorrecto}</b>
       ${P.estado !== "ok" || it.tipo !== "ff" ? `<div class="ansline">${it.tipo === "ff" ? esc(it.respuesta) : diff(P.resp, it.respuesta)}${it.tipo !== "ff" ? ` <button class="iconbtn" data-act="ingSay" data-t="${esc(it.respuesta)}" aria-label="${U.escuchar}">${SPK}</button>` : ""}</div>` : ""}
       ${it.nota ? `<div class="small muted">${it.tipo === "ff" ? `${U.trampa}: ` : ""}${esc(it.nota)}</div>` : ""}
-      <div class="fbbtn">${P.estado !== "ok" && it.tipo !== "ff" ? `<button class="ghost sm" data-act="ingBien">${U.contarBien}</button>` : ""}<button class="primary sm" data-act="ingNext">${U.siguiente} →</button></div></div>`;
+      <div class="fbbtn">${P.estado !== "ok" && it.tipo !== "ff" ? `<button class="ghost sm" data-act="ingBien">${U.contarBien}</button>` : ""}<button class="primary sm" data-act="ingNext">${U.siguiente}</button></div></div>`;
     return `<div class="card prac"><h2>${U.practica} <span class="muted small" style="margin-left:auto;font-weight:400">${U.aciertos(d.ok || 0, d.total || 0)}</span></h2>${tabs}
       <div class="qcard${P.estado ? " " + P.estado : ""}" data-k="${it.id}"><div class="small muted">${cab}${caja ? ` · ${U.caja(caja)}` : ""}${it.tema ? ` · ${esc(it.tema)}` : ""}</div>
         <div class="q">${esc(it.pregunta)}${it.tipo !== "traducir" ? ` <button class="iconbtn" data-act="ingSay" data-t="${esc(it.pregunta)}" aria-label="${U.escuchar}">${SPK}</button>` : ""}</div>
@@ -212,15 +213,15 @@ export function crearIngles(ctx) {
     const misTarjetas = list("ing_tarjetas").filter(x => x.propia).sort((a, b) => (b.creado || 0) - (a.creado || 0));
     const errs = list("ing_errores").sort((a, b) => (b.creado || 0) - (a.creado || 0));
     const nivelOpts = NIVELES.map(([n]) => `<option${n === c.nivel ? " selected" : ""}>${n}</option>`).join("");
-    return `
+    return pageHead(U.nav, `${es() ? "Hoy toca" : "Today's focus:"} ${esc(rut.foco[es() ? "es" : "en"])}. ${es() ? "Semana" : "Week"} ${Math.min(sem, 12)} ${es() ? "de 12 del plan" : "of 12 in the plan"}.`, !tm ? `<button class="primary" data-act="ingLibre" title="${U.sesionLibreAyuda}">${icon("play")}${U.sesionLibre}</button>` : "") + `
     <div class="grid top">
       <div class="card hero ringcard"><svg class="ring" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" class="trk"/><circle cx="36" cy="36" r="30" class="val" style="stroke-dasharray:${RC};stroke-dashoffset:${RC * (1 - pct / 100)}"/></svg>
-        <div style="flex:1"><div class="muted small">${U.hoy} · ${esc(rut.foco[es() ? "es" : "en"])}</div><div class="big"><span data-count="${min}">${min}</span> <span class="small muted" style="font-weight:400">${U.meta(meta)}</span></div>
-          <div class="small">${r ? `<span class="flame">🔥 ${U.dias(r)}</span> · ` : ""}<b>${xpTotal()}</b> ${U.xp}</div>
-          ${!tm ? `<button class="ghost sm" style="margin-top:8px" data-act="ingLibre" title="${U.sesionLibreAyuda}">${PLAY} ${U.sesionLibre}</button>` : ""}</div></div>
-      <div class="card"><div class="muted small">${U.semana} · ${U.horasSemana(semH)}</div>
+        <div style="flex:1"><div class="muted small">${U.hoy}</div><div class="big"><span data-count="${min}">${min}</span> <span class="small muted" style="font-weight:400">${U.meta(meta)}</span></div>
+          <div class="small">${r ? `<span class="flame">${icon("racha", 15)}${U.dias(r)}</span> ` : ""}<b>${xpTotal()}</b> ${U.xp}</div>
+        </div></div>
+      <div class="card"><div class="muted small">${U.horasSemana(Number(semH).toLocaleString(es() ? "es" : "en", { maximumFractionDigits: 1 }))}</div>
         <div class="bars" style="--meta:${meta / maxBar * 100}%">${dias7.map((d, i) => `<div class="wbar${d === t ? " today" : ""}${mins7[i] >= meta ? " full" : ""}" title="${mins7[i]} min"><i style="height:${Math.max(3, mins7[i] / maxBar * 100)}%"></i><span>${diasC[i]}</span></div>`).join("")}</div></div>
-      <div class="card"><div class="muted small">${U.nivel}</div><div class="big">${esc(c.nivel)}${sig ? ` <span class="small muted" style="font-weight:400">→ ${sig[0]}</span>` : ""}</div>
+      <div class="card"><div class="muted small">${U.nivel}</div><div class="big">${esc(c.nivel)}${sig ? ` <span class="small muted" style="font-weight:400">${es() ? "hacia" : "towards"} ${sig[0]}</span>` : ""}</div>
         <div class="muted small">${sig ? U.horasTotal(Math.round(horas), sig[1]) : U.nivelListo}</div><div class="meter"><i style="width:${pctNivel}%"></i></div>
         <div class="muted small" style="margin-top:6px">${sig ? (semanas ? U.faltan(meta, U.semanasN(semanas)) : U.listoPrueba(sig[0])) : ""}</div></div>
     </div>
@@ -232,20 +233,20 @@ export function crearIngles(ctx) {
               <div class="tt"><b>${esc(nom)}</b></div><span class="tag">${m} min</span>
               ${!on && !tm ? `<button class="iconbtn play" data-act="ingPlay" data-i="${i}" data-m="${m}" data-n="${esc(nom)}" aria-label="${U.iniciar}" title="${U.iniciar}">${PLAY}</button>` : `<span style="width:40px"></span>`}</div>`; }).join("")}</div></div>
         ${vistaPractica()}
+        <div class="grid halves"><div class="card" style="grid-column:1/-1"><h2>${U.diario}</h2><textarea class="diario" data-ing="diario" rows="4" lang="en" placeholder="${U.diarioAyuda}">${esc(dd.diario || "")}</textarea></div>
+        <div class="card"><h2>${U.errores} <span class="cnt">${errs.length}</span></h2>
+          <div class="list">${errs.slice(0, 5).map(e => `<div class="row"><div class="tt"><b><s class="muted">${esc(e.mal)}</s></b><div class="meta" style="color:var(--ink)">${esc(e.bien)}</div></div><button class="icon-btn" data-act="ingDel" data-col="ing_errores" data-id="${e._id}">${ctx.X}</button></div>`).join("")}</div>
+          ${plegable(U.agregar, `<form class="add" data-form="ingError"><input name="mal" placeholder="${U.mal}" required autocomplete="off"><input name="bien" placeholder="${U.bien}" required autocomplete="off" lang="en"><button class="ghost">${U.agregar}</button></form>`)}</div>
+        <div class="card"><h2>${U.tarjetas} <span class="cnt">${U.nTarjetas(misTarjetas.length)}</span></h2>
+          <div class="list">${misTarjetas.slice(0, 5).map(x => `<div class="row"><div class="tt"><b>${esc(x.en)}</b><div class="meta">${esc(x.es)} · ${U.caja(x.caja || 1)}</div></div><button class="icon-btn" data-act="ingDel" data-col="ing_tarjetas" data-id="${x._id}">${ctx.X}</button></div>`).join("")}</div>
+          ${plegable(U.agregar, `<form class="add" data-form="ingTarjeta"><input name="es" placeholder="${U.frente}" required autocomplete="off"><input name="en" placeholder="${U.reverso}" required autocomplete="off" lang="en"><button class="ghost">${U.agregar}</button></form>`)}</div></div>
       </div>
       <div class="side">
         <div class="card"><h2>${U.retosHoy} <span class="cnt">${retos.filter(i => dd.retos?.[i]).length}/3</span></h2>
           <div class="list">${retos.map(i => { const on = !!dd.retos?.[i]; return `<div class="row${on ? " done" : ""}"><button class="chk${on ? " on" : ""}" data-act="ingReto" data-i="${i}"></button><div class="tt"><b>${esc(RETOS[i][0])}</b></div><span class="tag xp">+${RETOS[i][1]} XP</span></div>`; }).join("")}</div></div>
         <div class="card area" style="--c:var(--accent-d)"><h2>${U.retoSemana(Math.min(sem, 12))}</h2>
-          ${fila ? `<div class="q2">🎙️ ${esc(fila[2])}</div><div class="small muted" style="margin:6px 0 10px">${U.unidades} (${esc(c.pista)}): ${esc(c.pista === "A1" ? fila[0] : fila[1])}${fila[3] ? ` · ${U.hito}: <b>${esc(fila[3])}</b>` : ""}</div>
-            <button class="${semHecha ? "ghost" : "primary"} sm" data-act="ingSemana" data-n="${sem}">${semHecha ? "✓ " + U.hecho : U.hecho}</button>` : `<div class="small">${U.planTerminado}</div>`}</div>
-        <div class="card"><h2>${U.diario}</h2><textarea class="diario" data-ing="diario" rows="4" lang="en" placeholder="${U.diarioAyuda}">${esc(dd.diario || "")}</textarea></div>
-        <div class="card"><h2>${U.errores} <span class="cnt">${errs.length}</span></h2>
-          <div class="list">${errs.slice(0, 5).map(e => `<div class="row"><div class="tt"><b><s class="muted">${esc(e.mal)}</s> → ${esc(e.bien)}</b></div><button class="icon-btn" data-act="ingDel" data-col="ing_errores" data-id="${e._id}">${ctx.X}</button></div>`).join("")}</div>
-          <form class="add" data-form="ingError"><input name="mal" placeholder="${U.mal}" required autocomplete="off"><input name="bien" placeholder="${U.bien}" required autocomplete="off" lang="en"><button class="ghost">${U.agregar}</button></form></div>
-        <div class="card"><h2>${U.tarjetas} <span class="cnt">${U.nTarjetas(misTarjetas.length)}</span></h2>
-          <div class="list">${misTarjetas.slice(0, 5).map(x => `<div class="row"><div class="tt"><b>${esc(x.en)}</b><div class="meta">${esc(x.es)} · ${U.caja(x.caja || 1)}</div></div><button class="icon-btn" data-act="ingDel" data-col="ing_tarjetas" data-id="${x._id}">${ctx.X}</button></div>`).join("")}</div>
-          <form class="add" data-form="ingTarjeta"><input name="es" placeholder="${U.frente}" required autocomplete="off"><input name="en" placeholder="${U.reverso}" required autocomplete="off" lang="en"><button class="ghost">${U.agregar}</button></form></div>
+          ${fila ? `<div class="q2">${icon("mic", 20)}<span>${esc(fila[2])}</span></div><div class="small muted" style="margin:6px 0 10px">${U.unidades} (${esc(c.pista)}): ${esc(c.pista === "A1" ? fila[0] : fila[1])}${fila[3] ? ` · ${U.hito}: <b>${esc(fila[3])}</b>` : ""}</div>
+            <button class="${semHecha ? "ghost" : "primary"} sm" data-act="ingSemana" data-n="${sem}">${semHecha ? U.hecho : U.hecho}</button>` : `<div class="small">${U.planTerminado}</div>`}</div>
         <details class="card cfg"><summary>${U.ajustes}</summary>
           <form class="add" data-form="ingCfg">
             <label>${U.nivelActual}<select name="nivel">${nivelOpts}</select></label>
@@ -291,6 +292,6 @@ export function crearIngles(ctx) {
   return {
     id: "ingles", prefix: "ing", cols: ["ing_dias", "ing_cfg", "ing_tarjetas", "ing_errores"],
     nav: { view: "ingles", icon: ICON, label: () => L().nav, after: "gimnasio" },
-    view, onClick, onSubmit, onChange, resumen,
+    view, onClick, onSubmit, onChange, resumen, minDe,
   };
 }
