@@ -1,5 +1,5 @@
 // Lectura de horas en lenguaje natural (español e inglés) para el Calendario.
-import { parseTarea, norm } from "../ux.js?v=20";
+import { parseTarea, norm } from "../ux.js?v=21";
 const MER = "a\\.?\\s?m\\b\\.?|p\\.?\\s?m\\b\\.?|de la (?:ma[ñn]ana|tarde|noche)";
 const HORA = `(\\d{1,2})(?::(\\d{2}))?(?!\\d|[/:])\\s*(${MER})?`;
 const esPm = m => /^p|tarde|noche/i.test(m), valida = (h, m) => h <= 23 && m <= 59;

@@ -4,7 +4,7 @@
 //   fin_fijos {nombre, monto, dia, categoria}          fin_movs {fecha, mes, monto, categoria, nota, fijoId?, deudaId?, ahorroId?}
 //   fin_deudas {nombre, saldoInicial, cuota, tasa, dia} fin_ahorros {nombre, meta, inicial}
 // Los pagos de fijos y deudas y los aportes a ahorros se guardan como gastos del mes (fin_movs), así cuentan en "Te queda".
-import { icon, pageHead, vacio, plegable, variacion, lineas, barras } from "./ui.js?v=20";
+import { icon, pageHead, vacio, plegable, variacion, lineas, barras } from "./ui.js?v=21";
 export const FIN_COLS = ["fin_categorias", "fin_meses", "fin_fijos", "fin_movs", "fin_deudas", "fin_ahorros"];
 
 export function crearFinanzas(ctx) {
@@ -17,7 +17,12 @@ export function crearFinanzas(ctx) {
   const mesNombre = m => { const [y, mm] = m.split("-").map(Number); const s = T().meses[mm - 1]; return `${s[0].toUpperCase() + s.slice(1)} ${y}`; };
   const num = v => { const n = Number(v); return isFinite(n) && n > 0 ? n : 0; };
   const moneda = () => { try { return localStorage.getItem("wayapp_moneda") || "COP"; } catch (e) { return "COP"; } };
-  const fmt = n => { const c = moneda(); try { return new Intl.NumberFormat(getLang() === "en" ? "en-US" : "es-CO", { style: "currency", currency: c, maximumFractionDigits: ["COP", "CLP", "JPY"].includes(c) ? 0 : 2 }).format(n || 0); } catch (e) { return String(Math.round(n || 0)); } };
+  const fmtReal = n => { const c = moneda(); try { return new Intl.NumberFormat(getLang() === "en" ? "en-US" : "es-CO", { style: "currency", currency: c, maximumFractionDigits: ["COP", "CLP", "JPY"].includes(c) ? 0 : 2 }).format(n || 0); } catch (e) { return String(Math.round(n || 0)); } };
+  // Ocultar saldos: se recuerda en este navegador. Todo monto pasa por fmt o corto, así que se tapan todos, también los de las gráficas, Inicio y Personal.
+  const OCULTO = "wayapp_ocultar_saldos", PUNTOS = "••••";
+  let oculto = false; try { oculto = localStorage.getItem(OCULTO) === "1"; } catch (e) {}
+  const marcarOculto = () => document.documentElement.classList.toggle("oculto", oculto); marcarOculto();
+  const fmt = n => { if (!oculto) return fmtReal(n); const simbolo = fmtReal(0).replace(/[\d.,\s]/g, ""); return `${simbolo} ${PUNTOS}`; };
   const cats = () => list("fin_categorias").sort((a, b) => (a.orden || 0) - (b.orden || 0) || a.nombre.localeCompare(b.nombre));
   const catPorClave = k => cats().find(c => c.clave === k)?._id || "";
   const catNombre = id => state.data.fin_categorias[id]?.nombre || L().sinCategoria;
@@ -52,18 +57,18 @@ export function crearFinanzas(ctx) {
     es: { sub: n => `Vas en el día ${n} del mes.`, subPas: "Mes cerrado.", subFut: "Mes por venir.", porDia: (v, n) => `Puedes gastar <b>${v}</b> al día durante los ${n} días que quedan, ya descontados los fijos por pagar.`, ultimo: v => `Es el último día del mes y te quedan <b>${v}</b> libres.`,
       pasado: v => `Con los fijos por pagar te faltan <b>${v}</b> este mes.`, sinIngreso: "Agrega tus ingresos del mes para saber cuánto puedes gastar por día.", cerro: "Es lo que sobró del mes.", ritmo: "Gasto acumulado", esteMes: "Este mes", mesPasado: "Mes pasado", diaN: d => `Día ${d}`,
       ingresos: "Ingresos", gastado: "Gastado", vsPrev: "frente al mes pasado a esta fecha", fijosPag: "Fijos por pagar", nPag: n => n ? `${n} ${n === 1 ? "pago pendiente" : "pagos pendientes"}` : "Todo pagado", patrimonio: "Patrimonio neto", patriSub: (a, d) => `Ahorros ${a}, deudas ${d}`,
-      seis: "Ingresos y gastos, últimos 6 meses", tasa: p => `Ahorraste ${p} % del ingreso`, tasaNeg: "Gastaste más de lo que entró", seisProm: v => `En promedio gastas ${v} al mes.`, proximos: "Próximos pagos", vencido: "Vencido", hoy: "Vence hoy", enDias: n => n === 1 ? "Mañana" : `En ${n} días`, pagar: "Pagar", sinPagos: "No hay pagos pendientes", sinPagosT: "Tus gastos fijos y cuotas del mes están al día.",
+      seis: "Ingresos y gastos, últimos 6 meses", tasa: p => `Ahorraste ${p} % del ingreso`, tasaNeg: "Gastaste más de lo que entró", seisProm: v => `En promedio gastas ${v} al mes.`, proximos: "Próximos pagos", ocultar: "Ocultar saldos", mostrar: "Mostrar saldos", vencido: "Vencido", hoy: "Vence hoy", enDias: n => n === 1 ? "Mañana" : `En ${n} días`, pagar: "Pagar", sinPagos: "No hay pagos pendientes", sinPagosT: "Tus gastos fijos y cuotas del mes están al día.",
       gasto: "Registrar gasto", editar: "Editar gasto", guardar: "Guardar", cerrar: "Cerrar", categoria: "Categoría", fecha: "Fecha", desc: "Descripción", buscar: "Buscar en los gastos del mes", todas: "Todas las categorías", csv: "Descargar CSV", nada: "Ningún gasto coincide con la búsqueda.", verTodos: "Ver todos los gastos del mes", cuota: "Cuota", total: "Total", borrado: "Gasto borrado", guardado: "Gasto guardado", registrado: v => `Registraste ${v}`,
       cab: ["Fecha", "Descripción", "Categoría", "Monto", "Moneda"], nuevoIngreso: "Agregar ingreso", nuevoFijo: "Agregar gasto fijo", nuevaDeuda: "Agregar deuda", nuevoAhorro: "Agregar meta de ahorro", nuevaCat: "Agregar categoría", asignar: "asignado", sinLim: "Sin límite", vacioT: "Aún no hay gastos este mes", vacioP: "Registra el primero aquí o escribe $25000 mercado en cualquier sección con el botón +.", deudaT: "Sin deudas registradas", ahorroT: "Aún no tienes metas", fijoT: "Agrega lo que pagas cada mes" },
     en: { sub: n => `Day ${n} of the month.`, subPas: "Closed month.", subFut: "Upcoming month.", porDia: (v, n) => `You can spend <b>${v}</b> a day for the ${n} days left, with unpaid fixed costs already set aside.`, ultimo: v => `It's the last day of the month and you have <b>${v}</b> free.`,
       pasado: v => `With unpaid fixed costs you're short <b>${v}</b> this month.`, sinIngreso: "Add this month's income to see how much you can spend per day.", cerro: "This is what was left at the end of the month.", ritmo: "Cumulative spending", esteMes: "This month", mesPasado: "Last month", diaN: d => `Day ${d}`,
       ingresos: "Income", gastado: "Spent", vsPrev: "vs last month to date", fijosPag: "Fixed costs to pay", nPag: n => n ? `${n} ${n === 1 ? "payment" : "payments"} pending` : "All paid", patrimonio: "Net worth", patriSub: (a, d) => `Savings ${a}, debts ${d}`,
-      seis: "Income and spending, last 6 months", tasa: p => `You kept ${p} % of your income`, tasaNeg: "You spent more than you earned", seisProm: v => `You spend ${v} a month on average.`, proximos: "Upcoming payments", vencido: "Overdue", hoy: "Due today", enDias: n => n === 1 ? "Tomorrow" : `In ${n} days`, pagar: "Pay", sinPagos: "No payments pending", sinPagosT: "This month's fixed costs and installments are up to date.",
+      seis: "Income and spending, last 6 months", tasa: p => `You kept ${p} % of your income`, tasaNeg: "You spent more than you earned", seisProm: v => `You spend ${v} a month on average.`, proximos: "Upcoming payments", ocultar: "Hide balances", mostrar: "Show balances", vencido: "Overdue", hoy: "Due today", enDias: n => n === 1 ? "Tomorrow" : `In ${n} days`, pagar: "Pay", sinPagos: "No payments pending", sinPagosT: "This month's fixed costs and installments are up to date.",
       gasto: "Log expense", editar: "Edit expense", guardar: "Save", cerrar: "Close", categoria: "Category", fecha: "Date", desc: "Description", buscar: "Search this month's expenses", todas: "All categories", csv: "Download CSV", nada: "No expense matches your search.", verTodos: "Show all expenses this month", cuota: "Installment", total: "Total", borrado: "Expense deleted", guardado: "Expense saved", registrado: v => `Logged ${v}`,
       cab: ["Date", "Description", "Category", "Amount", "Currency"], nuevoIngreso: "Add income", nuevoFijo: "Add fixed cost", nuevaDeuda: "Add debt", nuevoAhorro: "Add savings goal", nuevaCat: "Add category", asignar: "assigned", sinLim: "No limit", vacioT: "No expenses this month yet", vacioP: "Log the first one here, or type $25 groceries from any section with the + button.", deudaT: "No debts logged", ahorroT: "No goals yet", fijoT: "Add what you pay every month" },
   };
   const Z = () => X2[getLang()] || X2.es;
-  const corto = n => { try { return new Intl.NumberFormat(getLang() === "en" ? "en-US" : "es-CO", { notation: "compact", maximumFractionDigits: 1 }).format(n); } catch (e) { return String(Math.round(n)); } };
+  const corto = n => { if (oculto) return PUNTOS; try { return new Intl.NumberFormat(getLang() === "en" ? "en-US" : "es-CO", { notation: "compact", maximumFractionDigits: 1 }).format(n); } catch (e) { return String(Math.round(n)); } };
   const diasDe = m => { const [y, mm] = m.split("-").map(Number); return new Date(y, mm, 0).getDate(); };
   const fechaEn = (m, dia) => `${m}-${String(Math.min(Math.max(1, Number(dia) || 1), diasDe(m))).padStart(2, "0")}`;
   // Color e ícono fijos por categoría: no cambian si cambia el orden de los gastos.
@@ -115,15 +120,15 @@ export function crearFinanzas(ctx) {
     return pageHead(F.tab, esActual ? z.sub(dia) : `${m < hoyM ? z.subPas : z.subFut} <button class="link" data-act="finHoy">${F.irMesActual}</button>`, acciones) + `
     ${vacioMes && hayPrev ? `<div class="banner">${F.mesVacio} <button class="link" data-act="finCopiar">${F.copiarAnterior}</button></div>` : ""}
     <div class="grid fmain">
-      <div class="card fhero"><div class="muted">${F.teQueda}</div>
-        <div class="big"${r.queda < 0 ? ` style="color:var(--late)"` : ""} ${r.queda > 0 ? `data-count="${r.queda}" data-fmt="money"` : ""}>${fmt(r.queda)}</div>
+      <div class="card fhero"><div class="htop"><span class="muted">${F.teQueda}</span><button class="ojo" data-act="finOcultar" aria-pressed="${oculto}">${icon(oculto ? "ojo" : "ojoNo")}${oculto ? z.mostrar : z.ocultar}</button></div>
+        <div class="big"${r.queda < 0 && !oculto ? ` style="color:var(--late)"` : ""} ${r.queda > 0 && !oculto ? `data-count="${r.queda}" data-fmt="money"` : ""}>${fmt(r.queda)}</div>
         <p class="sub">${frase}</p>${curva}</div>
       <div class="card facts">
         ${dato("sube", z.ingresos, F.presupuestado(fmt(r.presupuestado)), fmt(r.ingresos))}
         ${dato("baja", z.gastado, r.ingresos ? F.delIngreso(Math.round(r.gastado / r.ingresos * 100)) : z.vsPrev, fmt(r.gastado), prevAFecha && r.gastado ? `<span title="${z.vsPrev}">${variacion(r.gastado, prevAFecha)}</span>` : "")}
         ${dato("fecha", z.fijosPag, z.nPag(pagos.length), fmt(totalPagos))}
         ${dato("ahorro", F.ahorroTotal, F.ahorroMes(fmt(r.ahorradoMes)), fmt(tAhorro))}
-        ${dato("deudas", z.patrimonio, z.patriSub(corto(tAhorro), corto(tDeuda)), fmt(patr), "", patr < 0 ? ` style="color:var(--late)"` : "")}
+        ${dato("deudas", z.patrimonio, z.patriSub(corto(tAhorro), corto(tDeuda)), fmt(patr), "", patr < 0 && !oculto ? ` style="color:var(--late)"` : "")}
       </div>
     </div>
     <div class="grid halves" style="margin-top:16px">
@@ -228,6 +233,10 @@ export function crearFinanzas(ctx) {
   function onClick(act, b) {
     const F = L(), m = mesActual();
     if (act === "finNoop") return true;
+    if (act === "finOcultar") {
+      oculto = !oculto; try { localStorage.setItem(OCULTO, oculto ? "1" : "0"); } catch (e) {}
+      marcarOculto(); render(); document.querySelector("[data-act=finOcultar]")?.focus(); return true;
+    }
     if (act === "finNuevo") { abrir("nuevo"); return true; }
     if (act === "finEdit") { abrir(b.dataset.id); return true; }
     if (act === "finCerrar") { cerrar(); return true; }
@@ -282,5 +291,5 @@ export function crearFinanzas(ctx) {
     return false;
   }
 
-  return { view, onClick, onSubmit, onChange, resumen, fmt, porPagar, despues: filtrar };
+  return { view, onClick, onSubmit, onChange, resumen, fmt, fmtReal, porPagar, despues: filtrar };
 }

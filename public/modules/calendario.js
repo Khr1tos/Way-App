@@ -7,8 +7,8 @@
 //   cal_puente/main { clave, url }  conexión permanente (ver cal-puente.js)
 // Además escribe materias.horario (texto) y pendientes.reserva { id, cal, s, e } (evento reservado para esa tarea).
 // El permiso de Google lo da ctx.google (ver app.js): token() devuelve el vigente o null; conectar() abre la ventana de Google.
-import { leerHorario, parseEvento } from "./cal-texto.js?v=20";
-import { PUENTE_URL, nuevaClave, guion } from "./cal-puente.js?v=20";
+import { leerHorario, parseEvento } from "./cal-texto.js?v=21";
+import { PUENTE_URL, nuevaClave, guion } from "./cal-puente.js?v=21";
 const API = "https://www.googleapis.com/calendar/v3";
 const MIN = 60e3, SYNC_CADA = 5 * MIN, H_PX = 48, MAX_EVENTOS = 1500;
 const URL_API = "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com?project=way-app-jhon";

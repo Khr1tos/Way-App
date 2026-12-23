@@ -1,13 +1,13 @@
 // Way App: planner personal. Inicio (dashboard), Universidad, Trabajo, Gimnasio y Personal.
 // Proyecto de Firebase: way-app-jhon. La hoja de ruta (Trabajo › Proyectos y Curva S) usa el mismo.
-import { T, setLang, getLang } from "./i18n.js?v=20";
-import { FIN_COLS, crearFinanzas } from "./finanzas.js?v=20";
-import { crearIngles } from "./modules/ingles.js?v=20";
-import { crearGimnasio } from "./modules/gimnasio.js?v=20";
-import { crearCalendario } from "./modules/calendario.js?v=20";
-import { attach3d } from "./modules/gym3d.js?v=20";
-import { parseTarea, parseGasto, confetti, countUp, ripples, swipe, restTimer, vibrar, norm } from "./ux.js?v=20";
-import { icon, hasIcon, pageHead, vacio, plegable } from "./ui.js?v=20";
+import { T, setLang, getLang } from "./i18n.js?v=21";
+import { FIN_COLS, crearFinanzas } from "./finanzas.js?v=21";
+import { crearIngles } from "./modules/ingles.js?v=21";
+import { crearGimnasio } from "./modules/gimnasio.js?v=21";
+import { crearCalendario } from "./modules/calendario.js?v=21";
+import { attach3d } from "./modules/gym3d.js?v=21";
+import { parseTarea, parseGasto, confetti, countUp, ripples, swipe, restTimer, vibrar, norm } from "./ux.js?v=21";
+import { icon, hasIcon, pageHead, vacio, plegable } from "./ui.js?v=21";
 const MOON = "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z";
 const SUN = "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 17.66l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 6.34l2.12-2.12 1.42 1.42-2.12 2.12zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12z";
 
@@ -448,7 +448,7 @@ $("#main").addEventListener("submit", e => {
   if (mod) { const r = mod.onSubmit?.(kind, v, f); if (r && r !== "keep") { f.reset(); document.activeElement?.blur(); deferred = false; render(); } return; }
   if (kind === "quick") {
     const g = parseGasto(v.titulo, { categorias: list("fin_categorias"), lang: getLang() });
-    if (g) { fin.onSubmit("finMov", { monto: g.monto, categoria: g.categoria, nota: g.nota, fecha: v.fecha }); toast(`${T().ux.gasto}: ${fin.fmt(g.monto)}`); }
+    if (g) { fin.onSubmit("finMov", { monto: g.monto, categoria: g.categoria, nota: g.nota, fecha: v.fecha }); toast(`${T().ux.gasto}: ${fin.fmtReal(g.monto)}`); }
     else {
       const q = parseQuickForm(v); if (!q.titulo) return;
       const p = nuevoPendiente(q); flash = p._id; toast(T().agregadoA(areaName(q.area), fmtDate(q.fecha)), () => store.remove("pendientes", p._id));
@@ -553,7 +553,7 @@ function quickChips() {
   const v = Object.fromEntries(new FormData(f).entries());
   if (!v.titulo?.trim()) { c.innerHTML = ""; return; }
   const g = parseGasto(v.titulo, { categorias: list("fin_categorias"), lang: getLang() });
-  c.innerHTML = g ? `<span class="chip hot">${T().ux.gasto}: ${fin.fmt(g.monto)}</span>${g.categoria ? `<span class="chip">${esc(state.data.fin_categorias[g.categoria]?.nombre)}</span>` : ""}` : chipsDe(parseQuickForm(v));
+  c.innerHTML = g ? `<span class="chip hot">${T().ux.gasto}: ${fin.fmtReal(g.monto)}</span>${g.categoria ? `<span class="chip">${esc(state.data.fin_categorias[g.categoria]?.nombre)}</span>` : ""}` : chipsDe(parseQuickForm(v));
 }
 $("#main").addEventListener("input", e => { if (e.target.closest("form.quick")) quickChips(); });
 
@@ -573,8 +573,8 @@ function palBuild() {
   if (q) {
     const g = parseGasto(q, { categorias: list("fin_categorias"), lang: getLang() });
     if (g) {
-      items.push({ ico: "$", label: `${L.ux.gasto}: ${fin.fmt(g.monto)}`, sub: [state.data.fin_categorias[g.categoria]?.nombre, g.nota].filter(Boolean).join(" · "),
-        run: () => { fin.onSubmit("finMov", { monto: g.monto, categoria: g.categoria, nota: g.nota, fecha: today() }); toast(`${L.ux.gasto}: ${fin.fmt(g.monto)}`); } });
+      items.push({ ico: "$", label: `${L.ux.gasto}: ${fin.fmtReal(g.monto)}`, sub: [state.data.fin_categorias[g.categoria]?.nombre, g.nota].filter(Boolean).join(" · "),
+        run: () => { fin.onSubmit("finMov", { monto: g.monto, categoria: g.categoria, nota: g.nota, fecha: today() }); toast(`${L.ux.gasto}: ${fin.fmtReal(g.monto)}`); } });
     } else {
       const ev = calendario.leerEvento(q); if (ev) items.push(ev); // con hora clara, primero el evento
       const t = parseTarea(q, { materias: list("materias"), area: ["universidad", "trabajo", "personal"].includes(state.view) ? state.view : "personal", fecha: today() });

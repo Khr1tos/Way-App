@@ -169,3 +169,8 @@ form.add.nota input[name=n]{flex:1 1 100%}form.add.nota input[type=number]{flex:
 .pay:first-of-type{border-top:0}.list .row{border-radius:0}.col{align-content:start}
 .side{align-content:start}
 @media (max-width:760px){.ringcard{flex-direction:row;align-items:center;gap:18px}.ansform{flex-wrap:wrap}.ansform input{flex:1 1 100%!important}.ansform .primary{flex:1}}
+/* Ocultar saldos */
+.htop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-6px -8px 0 0}
+.ojo{border:0;background:transparent;color:var(--accent-d);font-weight:500;font-size:14px;height:40px;padding:0 12px;border-radius:20px;display:inline-flex;align-items:center;gap:8px}.ojo:hover{background:color-mix(in srgb,var(--accent-d) 9%,transparent)}
+/* Campos con un monto guardado: se tapan hasta que se tocan, sin perder el valor. */
+.oculto input.money:not(:focus):not(:placeholder-shown),.oculto input.amt:not(:focus):not(:placeholder-shown){color:transparent;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='8'%3E%3Cg fill='%2387818f'%3E%3Ccircle cx='4' cy='4' r='3'/%3E%3Ccircle cx='12.5' cy='4' r='3'/%3E%3Ccircle cx='21' cy='4' r='3'/%3E%3Ccircle cx='29.5' cy='4' r='3'/%3E%3C/g%3E%3C/svg%3E") no-repeat right 14px center}

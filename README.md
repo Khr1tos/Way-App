@@ -9,7 +9,7 @@ Es una app web sin framework (HTML, CSS y JavaScript) publicada en Firebase Host
 | Ruta | Qué es |
 | --- | --- |
 | `public/index.html`, `public/app.js` | Way App: Inicio, Universidad, Trabajo, Gimnasio y Personal |
-| `public/finanzas.js` | Finanzas (en Personal): presupuesto mensual por categoría, ingresos, gastos fijos, deudas, ahorros y gastos del mes |
+| `public/finanzas.js` | Finanzas (en Personal): presupuesto mensual por categoría, ingresos, gastos fijos, deudas, ahorros y gastos del mes. "Ocultar saldos" tapa todos los montos (también en Inicio y Personal) y se recuerda por navegador; muestra montos siempre con `fmt` o `corto` |
 | `public/ui.js`, `public/pro.css` | Estilo común: íconos (`icon`), encabezado de sección (`pageHead`), estado vacío (`vacio`), formulario plegable (`plegable`) y gráficas con lectura (`lineas`, `barras`). Úsalos en las secciones nuevas |
 | `public/ux.js` | Interacciones: lenguaje natural (`#área`, `!alta`, `$gasto`), confeti, contadores, gestos y temporizador de descanso |
 | `public/modules/` | Secciones como módulos independientes. Hoy: `ingles.js` (+ `ingles-data.js` con el contenido de la guía A1→C1) |
